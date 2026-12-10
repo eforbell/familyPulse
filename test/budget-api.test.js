@@ -234,7 +234,7 @@ describe('budget API', () => {
     }
   });
 
-  it('GET /api/budget/trends generates missing snapshots on demand', async () => {
+  it('GET /api/budget/trends records the current month when it has no snapshot', async () => {
     // Use a far-future period that won't collide with real data
     const testPeriod = '2099-06';
 
@@ -266,7 +266,7 @@ describe('budget API', () => {
       const { rows: after } = await pool.query(
         'SELECT COUNT(*)::int AS cnt FROM budget_snapshots WHERE period = $1', [testPeriod]
       );
-      assert.ok(after[0].cnt > 0, 'snapshots were generated on demand for missing period');
+      assert.ok(after[0].cnt > 0, 'the current month was recorded');
 
       // Response should include the period
       assert.equal(data.periods.length, 1);

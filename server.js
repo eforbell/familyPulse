@@ -652,7 +652,7 @@ if (require.main === module) {
       ? `${now.getFullYear() - 1}-12`
       : `${now.getFullYear()}-${String(now.getMonth()).padStart(2, '0')}`;
     logger.info('Monthly budget snapshot', { period: prior });
-    generateSnapshot(prior).catch(err => logger.error('Budget snapshot failed', { error: err.message }));
+    generateSnapshot(prior, { closeMonth: true }).catch(err => logger.error('Budget snapshot failed', { error: err.message }));
   }, { timezone: TZ });
 
   // Sunday 6 PM — weekly spending digest
