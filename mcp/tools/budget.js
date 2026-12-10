@@ -15,6 +15,7 @@ async function getBudgetStatus({ period } = {}) {
     spending: summary.spending.actual,
     budgeted: summary.spending.budgeted,
     spending_excluded_from_budget: summary.spending.excluded,
+    savings_transfers: summary.savings_transfers.current,
     net_cash_flow: summary.net_cash_flow.current,
     prior_net_cash_flow: summary.net_cash_flow.prior,
     categories: summary.categories.map(c => ({
@@ -60,6 +61,7 @@ async function getCashFlowSummary({ start_period, end_period } = {}) {
   const months = [];
   let totalIncome = 0;
   let totalSpending = 0;
+  let totalSavingsTransfers = 0;
   let totalNetCashFlow = 0;
 
   for (const p of periods) {
@@ -68,10 +70,12 @@ async function getCashFlowSummary({ start_period, end_period } = {}) {
       period: p,
       income: s.income.current,
       spending: s.spending.actual,
+      savings_transfers: s.savings_transfers.current,
       net_cash_flow: s.net_cash_flow.current
     });
     totalIncome += s.income.current;
     totalSpending += s.spending.actual;
+    totalSavingsTransfers += s.savings_transfers.current;
     totalNetCashFlow += s.net_cash_flow.current;
   }
 
@@ -82,11 +86,13 @@ async function getCashFlowSummary({ start_period, end_period } = {}) {
     totals: {
       income: Math.round(totalIncome * 100) / 100,
       spending: Math.round(totalSpending * 100) / 100,
+      savings_transfers: Math.round(totalSavingsTransfers * 100) / 100,
       net_cash_flow: Math.round(totalNetCashFlow * 100) / 100
     },
     averages: {
       income: Math.round((totalIncome / months.length) * 100) / 100,
       spending: Math.round((totalSpending / months.length) * 100) / 100,
+      savings_transfers: Math.round((totalSavingsTransfers / months.length) * 100) / 100,
       net_cash_flow: Math.round((totalNetCashFlow / months.length) * 100) / 100
     }
   };

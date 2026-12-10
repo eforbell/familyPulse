@@ -2,6 +2,7 @@
 
 const { pool } = require('../../lib/db');
 const { assertNoSecrets } = require('../../lib/secrets-guard');
+const { FLOW_CLASS } = require('../../lib/report-basis');
 
 /**
  * get_transactions — filtered transaction query with pagination and summary mode.
@@ -66,12 +67,14 @@ async function getTransactions({
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   if (summary_mode) {
-    // Aggregated totals by category
+    // Aggregated totals by category, split the way the reports do: refunds reduce
+    // spending, and transfers are neither. Pending rows match the filter, so they count.
     const sql = `
       SELECT COALESCE(c.name, 'Uncategorized') AS category,
              COUNT(DISTINCT t.id)::int AS transaction_count,
-             ABS(SUM(ta.amount) FILTER (WHERE ta.amount > 0))::numeric AS total_spending,
-             ABS(SUM(ta.amount) FILTER (WHERE ta.amount < 0))::numeric AS total_income
+             SUM(ta.amount) FILTER (WHERE (${FLOW_CLASS}) = 'spending')::numeric AS total_spending,
+             -SUM(ta.amount) FILTER (WHERE (${FLOW_CLASS}) = 'income')::numeric AS total_income,
+             SUM(ta.amount) FILTER (WHERE (${FLOW_CLASS}) = 'transfer')::numeric AS total_transfers
       FROM transactions t
       JOIN transaction_allocations ta ON ta.transaction_id = t.id
       LEFT JOIN categories c ON ta.category_id = c.id
@@ -87,16 +90,20 @@ async function getTransactions({
     const totalSpending = rows.reduce((s, r) => s + (parseFloat(r.total_spending) || 0), 0);
     const totalIncome = rows.reduce((s, r) => s + (parseFloat(r.total_income) || 0), 0);
 
+    const totalTransfers = rows.reduce((s, r) => s + (parseFloat(r.total_transfers) || 0), 0);
+
     return {
       summary: rows.map(r => ({
         category: r.category,
         transaction_count: r.transaction_count,
         total_spending: parseFloat(r.total_spending) || 0,
-        total_income: parseFloat(r.total_income) || 0
+        total_income: parseFloat(r.total_income) || 0,
+        total_transfers: parseFloat(r.total_transfers) || 0
       })),
       total_spending: Math.round(totalSpending * 100) / 100,
       total_income: Math.round(totalIncome * 100) / 100,
-      net: Math.round((totalIncome - totalSpending) * 100) / 100
+      total_transfers: Math.round(totalTransfers * 100) / 100,
+      net: Math.round((totalIncome - totalSpending - totalTransfers) * 100) / 100
     };
   }
 
