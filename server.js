@@ -4,6 +4,7 @@ const path = require('path');
 const cron = require('node-cron');
 const { pool } = require('./lib/db');
 const { syncAll } = require('./lib/sync');
+const { householdToday } = require('./lib/reports');
 const logger = require('./lib/logger');
 const { validateStartupConfig } = require('./lib/startup-validation');
 const { validateSession, authEnabled, parseCookie, cleanExpiredSessions } = require('./lib/auth');
@@ -644,15 +645,14 @@ if (require.main === module) {
     syncAll().catch(err => logger.error('Cron sync failed', { error: err.message }));
   }, { timezone: TZ });
 
-  // 1st of month at 6 AM — snapshot prior month's budget
-  cron.schedule('0 6 1 * *', () => {
+  // Nightly at 11:55 PM — record this month's budget, so the last one kept is
+  // the budget the month ended on
+  cron.schedule('55 23 * * *', () => {
     const { generateSnapshot } = require('./lib/snapshot-generator');
-    const now = new Date();
-    const prior = now.getMonth() === 0
-      ? `${now.getFullYear() - 1}-12`
-      : `${now.getFullYear()}-${String(now.getMonth()).padStart(2, '0')}`;
-    logger.info('Monthly budget snapshot', { period: prior });
-    generateSnapshot(prior).catch(err => logger.error('Budget snapshot failed', { error: err.message }));
+    const period = householdToday().slice(0, 7);
+    generateSnapshot(period)
+      .then(() => logger.info('Budget recorded', { period }))
+      .catch(err => logger.error('Budget snapshot failed', { error: err.message }));
   }, { timezone: TZ });
 
   // Sunday 6 PM — weekly spending digest
@@ -662,7 +662,7 @@ if (require.main === module) {
     generateWeeklyDigest(currentWeeklyDigestPeriod(), cfg).catch(err => logger.error('Weekly digest failed', { error: err.message }));
   }, { timezone: TZ });
 
-  // 1st of month at 7 AM — monthly close report (after the 6 AM snapshot)
+  // 1st of month at 7 AM — monthly close report
   cron.schedule('0 7 1 * *', () => {
     const { generateMonthlyClose } = require('./lib/magic-actions/monthly-close');
     logger.info('Monthly close cron triggered');
