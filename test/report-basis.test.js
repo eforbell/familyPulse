@@ -231,6 +231,14 @@ describe('hot spots net refunds (#172)', () => {
     assert.equal((await spikes()).length, 2);
   });
 
+  it('leaves a spike that an overlapping run saved', async () => {
+    await spikingMonth();
+    await pool.query("UPDATE anomalies SET detected_at = now() + interval '1 minute' WHERE category_id = $1", [cat.Spike]);
+    await insert('spike-return', -850, `${SPIKE}-20`, cat.Spike);
+    await detectAnomalies(SPIKE);
+    assert.equal((await spikes()).length, 2);
+  });
+
   it('survives an average that refunds bring close to zero', async () => {
     // $40 a month recently, but a large earlier refund leaves the year at 10 cents.
     for (const month of ['03', '04', '05']) await insert(`spike-${month}`, 40, `2037-${month}-10`, cat.Spike);
