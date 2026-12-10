@@ -94,8 +94,8 @@ One PR each, in this order. File counts are estimates.
 
 ### 1. Past months stay current (about 5 files)
 - `getBudgetTrends` computes every month's category totals live, in one grouped query.
-- Snapshots keep only budget history. The current month's budget is recorded as it changes, and the
-  cron on the 1st records the month that just closed. Nothing else changes a past `budgeted`.
+- Snapshots keep only budget history. A month's budget is recorded nightly while that month is
+  current in the household's timezone. Nothing changes it afterwards.
 - Migration 031 adds `budget_snapshots.budget_source` (`recorded` or `assumed`). Existing rows
   become `assumed`, since their values can't be trusted.
 - **Done when:** recategorizing a past-month transaction changes the doughnut, trends and Budget

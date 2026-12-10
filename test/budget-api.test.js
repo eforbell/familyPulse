@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const { Pool } = require('pg');
 const { app } = require('../server');
+const { householdToday } = require('../lib/reports');
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 let server;
@@ -202,8 +203,7 @@ describe('budget API', () => {
     }
 
     // Last period should be current month
-    const now = new Date();
-    const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentPeriod = householdToday().slice(0, 7);
     assert.equal(data.periods[data.periods.length - 1], currentPeriod);
   });
 
@@ -264,9 +264,9 @@ describe('budget API', () => {
 
       // Snapshots should now exist for 2099-06
       const { rows: after } = await pool.query(
-        'SELECT COUNT(*)::int AS cnt FROM budget_snapshots WHERE period = $1', [testPeriod]
+        'SELECT DISTINCT budget_source FROM budget_snapshots WHERE period = $1', [testPeriod]
       );
-      assert.ok(after[0].cnt > 0, 'the current month was recorded');
+      assert.deepEqual(after, [{ budget_source: 'recorded' }]);
 
       // Response should include the period
       assert.equal(data.periods.length, 1);

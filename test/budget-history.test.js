@@ -1,6 +1,6 @@
 'use strict';
 
-const { describe, it, before, after, beforeEach } = require('node:test');
+const { describe, it, before, after, beforeEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { pool, withTransaction } = require('../lib/db');
 const { addDays, householdToday } = require('../lib/reports');
@@ -9,7 +9,8 @@ const { generateSnapshot, backfillSnapshots } = require('../lib/snapshot-generat
 const { setSingleTransactionCategory, replaceTransactionAllocations } = require('../lib/transaction-allocations');
 
 const CURRENT = householdToday().slice(0, 7);
-const PAST = addDays(`${CURRENT}-01`, -1).slice(0, 7);
+const PAST_END = addDays(`${CURRENT}-01`, -1);
+const PAST = PAST_END.slice(0, 7);
 
 let accountId;
 let fromId;
@@ -108,7 +109,7 @@ describe('past-month category totals (#171)', () => {
 
   it('keep each month separate, including its first and last day', async () => {
     await insertTransaction('first', 1, fromId, `${PAST}-01`);
-    await insertTransaction('last', 2, fromId, addDays(`${CURRENT}-01`, -1));
+    await insertTransaction('last', 2, fromId, PAST_END);
     await insertTransaction('next', 4, fromId, `${CURRENT}-01`);
     assert.equal(await trendSpent(fromId, PAST), 3);
     assert.equal(await trendSpent(fromId, CURRENT), 4);
@@ -126,7 +127,7 @@ describe('budget history (#173)', () => {
 
   it('never changes a past month once it is recorded', async () => {
     await insertTransaction('old', 100, fromId);
-    await generateSnapshot(PAST, { closeMonth: true });
+    await generateSnapshot(PAST, { today: PAST_END });
     await setBudget(1500);
 
     await backfillSnapshots();
@@ -145,11 +146,38 @@ describe('budget history (#173)', () => {
     assert.deepEqual(await snapshot(PAST), { budgeted: 300, budget_source: 'assumed' });
   });
 
-  it('closes a month with the budget it ended on', async () => {
-    await generateSnapshot(PAST);
+  it('keeps the budget a month ended on when the next month starts with a new one', async () => {
+    await insertTransaction('old', 100, fromId);
+    await generateSnapshot(PAST, { today: `${PAST}-02` });
+    await setBudget(400);
+    await generateSnapshot(PAST, { today: PAST_END });
     await setBudget(450);
-    await generateSnapshot(PAST, { closeMonth: true });
-    assert.deepEqual(await snapshot(PAST), { budgeted: 450, budget_source: 'recorded' });
+    await generateSnapshot(CURRENT);
+    await backfillSnapshots();
+    assert.deepEqual(await snapshot(PAST), { budgeted: 400, budget_source: 'recorded' });
+    assert.deepEqual(await snapshot(CURRENT), { budgeted: 450, budget_source: 'recorded' });
+  });
+
+  it('goes by the household month, not the server clock', async () => {
+    // Still December in UTC and New York; already January in Tokyo.
+    const timezone = process.env.HOUSEHOLD_TIMEZONE;
+    process.env.HOUSEHOLD_TIMEZONE = 'Asia/Tokyo';
+    mock.timers.enable({ apis: ['Date'], now: new Date('2034-12-31T20:00:00Z') });
+    try {
+      const { periods } = await getBudgetTrends(2);
+      assert.deepEqual(periods, ['2034-12', '2035-01']);
+      assert.deepEqual(await snapshot('2035-01'), { budgeted: 300, budget_source: 'recorded' });
+
+      await insertTransaction('december', 100, fromId, '2034-12-10');
+      const { results } = await backfillSnapshots();
+      assert.equal(results.at(-1).period, '2034-12');
+      assert.deepEqual(await snapshot('2034-12'), { budgeted: 300, budget_source: 'assumed' });
+    } finally {
+      mock.timers.reset();
+      if (timezone === undefined) delete process.env.HOUSEHOLD_TIMEZONE;
+      else process.env.HOUSEHOLD_TIMEZONE = timezone;
+      await pool.query('DELETE FROM budget_snapshots WHERE period > $1', [CURRENT]);
+    }
   });
 
   it('does not let viewing trends invent budgets for past months', async () => {
