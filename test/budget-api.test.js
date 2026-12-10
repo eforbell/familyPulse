@@ -279,8 +279,7 @@ describe('budget API', () => {
   });
 
   it('GET /api/budget/trends refreshes current-month snapshot with live data', async () => {
-    const now = new Date();
-    const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentPeriod = householdToday().slice(0, 7);
 
     // Get a category to use as a marker
     const { rows: cats } = await pool.query(
