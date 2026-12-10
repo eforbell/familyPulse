@@ -72,6 +72,7 @@ before(async () => {
   await split('superstore', 100, `${MONTH}-06`, [[cat.Food, '60.00'], [cat.Home, '40.00']]);
   // An exchange: money back overall, but no income in it.
   await split('exchange', -20, `${MONTH}-07`, [[cat.Home, '-30.00'], [cat.Food, '10.00']]);
+  await split('exchange-mystery', -20, `${MONTH}-13`, [[cat.Home, '-30.00'], [null, '10.00']]);
   await insert('mystery', 10, `${MONTH}-08`);
   await insert('work-trip', 70, `${MONTH}-09`, cat['Work Travel']);
   // Paid from checking, so it's spending even though payroll deductions share the category.
@@ -96,8 +97,8 @@ after(async () => {
 
 describe('one definition of income and spending (#172)', () => {
   // income:   3000 pay + 2000 paystub + 500 hand-split pay + 25 uncategorized deposit
-  // spending: 50 shopping + 70 food + 10 home + 10 uncategorized + 40 work travel + 120 tax bill
-  const EXPECTED = { income: 5525, spending: 300, savings: 300, net: 4925 };
+  // spending: 50 shopping + 70 food - 20 home + 20 uncategorized + 40 work travel + 120 tax bill
+  const EXPECTED = { income: 5525, spending: 280, savings: 300, net: 4945 };
 
   it('gives every report the same income, spending and net', async () => {
     const today = `${MONTH}-31`;
@@ -173,8 +174,8 @@ describe('one definition of income and spending (#172)', () => {
   it('compares the budget with spending in budgeted categories only', async () => {
     const { spending, uncategorized } = await getMonthlyBudgetSummary(MONTH);
     assert.equal(spending.excluded, 160, 'work travel net of its reimbursement, and the tax bill');
-    assert.equal(spending.in_budgeted_categories, 140);
-    assert.deepEqual(uncategorized, { spent: 10, count: 1 });
+    assert.equal(spending.in_budgeted_categories, 120);
+    assert.deepEqual(uncategorized, { spent: 20, count: 2 });
   });
 
   it('leaves a pending purchase out of the card but lists it', async () => {
