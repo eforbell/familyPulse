@@ -46,9 +46,9 @@ before(async () => {
 
   await pool.query(`
     INSERT INTO accounts (plaid_account_id, item_id, name, type, subtype, mask, current_balance, owner)
-    VALUES ($2, $1, 'MCP Credit Card', 'credit', 'credit card', '9002', -800.00, 'Eric')
+    VALUES ($2, $1, 'MCP Credit Card', 'credit', 'credit card', '9002', 800.00, 'Eric')
     ON CONFLICT (plaid_account_id) DO UPDATE SET
-      current_balance = -800.00, type = 'credit', subtype = 'credit card', owner = 'Eric'
+      current_balance = 800.00, type = 'credit', subtype = 'credit card', owner = 'Eric'
   `, [testItemId, `${PREFIX}credit`]);
 
   // Get the checking account id for transactions

@@ -4,11 +4,12 @@ const { pool } = require('../../lib/db');
 const { assertNoSecrets } = require('../../lib/secrets-guard');
 const {
   getConfiguredBalanceBasis,
-  getAccountBalanceMeta
+  getAccountBalanceMeta,
+  LIVE_ACCOUNT
 } = require('../../lib/balance-policy');
 
 /**
- * get_account_balances — returns all accounts with balances, grouped by member.
+ * get_account_balances — returns synced accounts with balances, grouped by member.
  * Respects household balance policy for depository accounts.
  */
 async function getAccountBalances({ member_name } = {}) {
@@ -27,7 +28,7 @@ async function getAccountBalances({ member_name } = {}) {
     JOIN items i ON a.item_id = i.id
     LEFT JOIN account_members am ON am.account_id = a.id
     LEFT JOIN family_members fm ON am.member_id = fm.id
-    WHERE i.status = 'good'`;
+    WHERE ${LIVE_ACCOUNT}`;
   const params = [];
 
   if (member_name) {
@@ -76,7 +77,7 @@ async function getAccountBalances({ member_name } = {}) {
       depository: Math.round(depositoryTotal * 100) / 100,
       credit: Math.round(creditTotal * 100) / 100,
       investment: Math.round(investmentTotal * 100) / 100,
-      net_position: Math.round((depositoryTotal + investmentTotal + creditTotal) * 100) / 100
+      net_position: Math.round((depositoryTotal + investmentTotal - creditTotal) * 100) / 100
     },
     account_count: rows.length
   };
