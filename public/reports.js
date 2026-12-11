@@ -54,6 +54,7 @@ async function loadReports() {
   loadQueryHistory();
 
   // Load charts
+  window.Explore.mount($('explore'));
   window.SpendingBurn.mount($('spending-burn'));
   window.CashFlowSankey.mount($('cash-flow-sankey'));
   loadCharts();

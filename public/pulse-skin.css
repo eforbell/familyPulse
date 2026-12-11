@@ -1074,3 +1074,77 @@ button.history-legend-item { cursor: pointer; }
   .history-ranges { width: 100%; }
   .history-ranges button { flex: 1; }
 }
+
+/* ──────────────────────────────────────────────────────────────────────
+   Explore (reports)
+   ────────────────────────────────────────────────────────────────────── */
+
+.explore-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--s-4);
+}
+
+.explore-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-3); }
+.explore-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--text-xs); color: var(--muted); }
+.explore-field select,
+.explore-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.explore-card:not(.is-custom) .explore-custom { display: none; }
+
+.explore-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: var(--s-4) 0 var(--s-2); }
+.explore-dates { font-size: var(--text-sm); color: var(--muted); }
+.explore-head button { flex: 0 0 auto; }
+.explore-note { font-size: var(--text-sm); color: var(--muted); }
+.explore-note:not(:empty) { margin: var(--s-2) 0; }
+
+.explore-scroll { overflow-x: auto; }
+.explore-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.explore-table th,
+.explore-table td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.explore-table .explore-name {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  text-align: left;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 120px;
+}
+.explore-table thead button { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.explore-table thead button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.explore-table a { color: inherit; text-decoration: none; }
+.explore-table a:hover { text-decoration: underline; }
+.explore-table tfoot th,
+.explore-table tfoot td { font-weight: 700; border-bottom: 0; }
+.explore-total { font-weight: 600; }
+.explore-prior,
+.explore-pct { color: var(--muted); }
+.explore-change.is-over { color: var(--bad); }
+.explore-change.is-under { color: var(--ok); }
+.explore-table + button { margin-top: var(--s-3); }
+
+/* A phone has no room for the comparison columns, so they go under the total. */
+@media (max-width: 640px) {
+  .explore-controls { grid-template-columns: 1fr 1fr; }
+  .explore-table:not(.has-months) tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .explore-table:not(.has-months) tfoot tr { border-bottom: 0; }
+  .explore-table:not(.has-months) th,
+  .explore-table:not(.has-months) td { padding: 2px 0; border-bottom: 0; }
+  .explore-table:not(.has-months) tbody .explore-prior::before,
+  .explore-table:not(.has-months) tfoot .explore-prior::before { content: 'Before '; }
+  .explore-table:not(.has-months) .explore-prior { text-align: left; }
+}
