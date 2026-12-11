@@ -25,8 +25,9 @@
    * @param {Function} config.cell    (line, column) => HTML. A month column has `index` and
    *                                  `period`; a summary column has only `id`.
    * @param {string} config.empty     shown when there is nothing to list
+   * @param {string} [config.note]    shown under the table
    */
-  function mount(root, { url, summaries, lines, cell, empty }) {
+  function mount(root, { url, summaries, lines, cell, empty, note = '' }) {
     if (!root) return;
     let range = RANGES[0][0];
     let today = null;
@@ -104,12 +105,13 @@
             ${columns.map(column => `<th scope="col"${shown(column)}>${column.title}</th>`).join('')}
           </tr></thead>
           <tbody>${rows.map(line => `
-            <tr class="${line.className}">
+            <tr class="${line.className || ''}">
               <th scope="row" class="explore-name">${esc(line.label)}</th>
               ${columns.map(column => `<td${shown(column)}>${cell(line, column)}</td>`).join('')}
             </tr>`).join('')}
           </tbody>
-        </table>`;
+        </table>
+        ${note && `<p class="explore-note">${note}</p>`}`;
     }
 
     load();
@@ -142,5 +144,27 @@
     });
   }
 
-  window.MonthReports = { statement };
+  // What was spent, with that month's budget under it.
+  function budget(root) {
+    mount(root, {
+      url: 'api/reports/budget-vs-actual',
+      summaries: [['total', 'Finished months'], ['over', 'Months over']],
+      empty: 'No budgets in these months',
+      note: '“est.” marks a month whose budget wasn’t recorded at the time. It shows a later budget instead.',
+      lines: report => (report.total
+        ? [...report.rows, { label: 'Total budgeted', className: 'statement-spending', ...report.total }] : []),
+      cell(line, { id, period, index }) {
+        if (id === 'over') return line.total ? `${line.total.months_over}` : '–';
+        const entry = period ? line.months[index] : line.total;
+        if (!entry) return '–';
+        const actual = period && line.key
+          ? amountLink(entry.actual, { ...datesOf(period), category_id: line.key }) : amount(entry.actual);
+        return `<span class="${entry.over ? 'is-over' : ''}">${actual}</span>
+          <small>of ${entry.assumed ? 'est. ' : ''}${amount(entry.budgeted)}</small>
+          <small>${amount(Math.abs(entry.difference))} ${entry.difference < 0 ? 'over' : 'left'}</small>`;
+      }
+    });
+  }
+
+  window.MonthReports = { statement, budget };
 })();

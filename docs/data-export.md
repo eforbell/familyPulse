@@ -48,6 +48,17 @@ spending by category, savings & transfers, net and savings rate, for up to 36 mo
 - The average covers finished months only. Months before your first transaction are left out.
 - The savings rate is the share of income that wasn't spent, so money moved to savings counts as saved.
 
+## Budget vs actual
+
+`GET /api/reports/budget-vs-actual?from=2026-01&to=2026-12` compares each month's budget with what
+was spent, for up to 36 months. Add `format=csv` for one row per category and month.
+
+- Spending is counted the way the Budget page counts it. Only budgeted categories are listed.
+- `Budget source` is `Recorded` when Pulse saved the budget while that month was current. `Assumed`
+  means it wasn't saved then, so the number is a later budget. The month in progress uses today's
+  budget, like the Budget page.
+- The month in progress has a full budget but not all its spending. Filter on `Month finished`.
+
 ## Complete data dump
 
 Parents can use **Settings → Data Export → Download complete data dump** to download

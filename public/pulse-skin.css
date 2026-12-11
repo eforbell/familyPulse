@@ -1169,6 +1169,8 @@ button.history-legend-item { cursor: pointer; }
 .statement-spending > *,
 .statement-net > * { font-weight: 700; }
 .statement-rate > * { border-bottom: 0; }
+.month-report .is-over { color: var(--bad); }
+.month-report td small { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
 
 @media (max-width: 640px) {
   .month-report-pick { display: block; }
