@@ -4,9 +4,10 @@ Troubleshooting notes for the person running the household's Family Pulse instan
 
 ## Balance history (Accounts page)
 
-The chart on `accounts.html` is **reconstructed**, not recorded. Family Pulse keeps no
-daily balance snapshots, so each account's past balance is today's balance with
-synced transactions walked backwards. The result is only as good as the synced data.
+The chart on `accounts.html` is **reconstructed**, not recorded: each account's past
+balance is today's balance with synced transactions walked backwards. The result is only
+as good as the synced data. Pulse also records daily balances (see below), but the chart
+doesn't use them yet.
 
 Deposit accounts plot positive and credit accounts plot negative. Investment and loan
 accounts are not charted (their balances move with markets and interest, which
@@ -33,6 +34,20 @@ Hover it to see which accounts. Typical causes:
   so the last point can differ slightly.
 - If transactions were never synced for part of the range, every balance before the gap
   is shifted by the missing amount.
+
+## Recorded history
+
+Each sync saves two things that can't be worked out later. No page shows them yet.
+
+- **`account_balance_history`**: the balance each bank reported, one row per account per day,
+  including loans and investments. Later syncs that day update the row. Days an account didn't
+  sync have no row.
+- **`forecast_history`**: the first forecast a sync computed each day, with its starting balance and
+  day-by-day projection. `is_complete` is false when a bank holding a deposit or loan account was
+  failing. The first complete forecast that day replaces it.
+
+Dates are in `HOUSEHOLD_TIMEZONE`. Recording starts with the first sync after migration 032;
+nothing is filled in for earlier days. Purging an institution deletes its balance history.
 
 ## Linking institutions: Plaid behavior
 
@@ -72,6 +87,8 @@ It clears:
 - `link_sessions`
 - `import_runs`
 - `anomalies`
+- `account_balance_history` via cascade
+- `forecast_history`
 - `budget_snapshots`
 - `magic_actions_log`
 

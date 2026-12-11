@@ -71,6 +71,7 @@ describe('database schema', () => {
     'magic_actions_log', 'anomalies', 'import_runs', 'dedup_runs', 'family_members', 'app_config',
     'recurring_expenses', 'recurring_expense_history',
     'planned_expenses', 'cash_flow_snapshots',
+    'account_balance_history', 'forecast_history',
     'transaction_notes', 'transaction_attachments',
     'transaction_allocations',
     'paycheck_events', 'paycheck_deposits', 'paycheck_category_mappings',
