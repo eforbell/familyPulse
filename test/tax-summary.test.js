@@ -73,7 +73,8 @@ before(async () => {
     ['pending', 7, '2049-03-01', 'doctor', { pending: true }], ['hidden', 7, '2049-03-01', 'doctor', { hidden: true }],
     ['taxBill', 900, '2049-04-15', 'taxes'], ['bank', -12, '2049-05-01', 'interest'], ['groceries', 60, '2049-05-02', 'food'],
     ['mixed', 50, '2049-05-03', 'food'], ['payA', -600, '2049-02-01', 'interest'], ['payB', -200, '2049-02-01', 'interest'],
-    ['payLast', -835.5, '2049-12-31', 'interest'], ['payNext', -835.5, '2050-01-01', 'interest']
+    ['payLast', -835.5, '2049-12-31', 'interest'], ['payCopy', -835.5, '2049-12-31', 'interest'],
+    ['payOdd', -810.5, '2049-07-01', 'interest'], ['payNext', -835.5, '2050-01-01', 'interest']
   ]) {
     ({ rows: [{ id: transaction[key] }] } = await pool.query(`
       INSERT INTO transactions (plaid_transaction_id, account_id, amount, date, name, source, category_id, pending, is_hidden)
@@ -91,6 +92,9 @@ before(async () => {
   await paycheck('Acme', ['payA', 'payB'], { other_deductions: [{ name: 'Parking', amount: '35.50' }] });
   await paycheck('ACME ', ['payLast']);
   await paycheck('Acme', ['payNext']);
+  await paycheck('Acme', ['payCopy']);
+  await pool.query('UPDATE transactions SET is_hidden = true WHERE id = $1', [transaction.payCopy]);
+  await paycheck('Odd Jobs', ['payOdd'], { other_deductions: [{ name: 'Gross pay', amount: '25.00' }] });
 });
 
 after(async () => {
@@ -120,11 +124,12 @@ describe('tax summary', () => {
 
   it('counts a paycheck once, even when it was split across deposits', async () => {
     const { paychecks } = await getTaxSummary(YEAR);
-    assert.equal(paychecks.length, 1);
+    assert.deepEqual(paychecks.map(p => p.employer), ['Acme', 'Odd Jobs']);
     assert.deepEqual([paychecks[0].person, paychecks[0].employer, paychecks[0].paychecks], [parent.name, 'Acme', 2]);
     assert.deepEqual(paychecks[0].totals.map(t => [t.name, t.amount]), [
       ['Gross pay', 2000], ['Federal income tax', 300], ['Medicare tax', 29], ['Parking', 35.5]
     ]);
+    assert.deepEqual(paychecks[1].totals.filter(t => t.name === 'Gross pay').map(t => [t.gross, t.amount]), [[true, 1000], [false, 25]]);
   });
 
   it('gives a spreadsheet every line behind the totals', async () => {
@@ -133,8 +138,8 @@ describe('tax summary', () => {
     const total = (test, column) => rows.filter(test).reduce((sum, r) => sum + Number(r[column]), 0);
     assert.equal(total(r => r[1] === 'Medical', 7), 195.1);
     assert.equal(total(r => r[1] === 'Medical', 8), 30);
-    assert.equal(total(r => r[0] === 'Paycheck' && r[1] === 'Gross pay', 8), 2000);
-    assert.equal(total(r => r[0] === 'Paycheck', 7), 364.5);
+    assert.equal(total(r => r[0] === 'Paycheck' && r[1] === 'Gross pay', 8), 3000);
+    assert.equal(total(r => r[0] === 'Paycheck', 7), 554);
   });
 });
 
