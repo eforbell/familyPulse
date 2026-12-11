@@ -101,6 +101,28 @@ describe('links from a report number', () => {
     }
   });
 
+  it('match when Uncategorized itself is kept out of reports', async () => {
+    const { rows: [{ id, was }] } = await pool.query(
+      "SELECT id, exclude_from_spending AS was FROM categories WHERE name = 'Uncategorized'"
+    );
+    const range = { date_from: '2043-08-01', date_to: '2043-08-31' };
+    await add('No category', 50, '2043-08-01');
+    await add('Uncategorized', 30, '2043-08-02', { categoryId: id });
+    // A row saved without a category gets the real one, so clear it to test both kinds.
+    await pool.query(`UPDATE transaction_allocations SET category_id = NULL WHERE transaction_id =
+      (SELECT id FROM transactions WHERE name = 'No category' AND account_id = $1)`, [account.owned]);
+    await pool.query('UPDATE categories SET exclude_from_spending = true WHERE id = $1', [id]);
+    try {
+      const report = await getBreakdown(parseBreakdownQuery({ from: range.date_from, to: range.date_to }));
+      assert.deepEqual(report.rows.map(r => [r.key, r.total]), [['0', 50]]);
+      assert.equal(report.excluded_total, 30);
+      assert.equal((await list({ ...range, flow: 'spending', category_id: '0' })).sum, 50);
+      assert.equal((await getBreakdown(parseBreakdownQuery({ from: range.date_from, to: range.date_to, category_id: '0' }))).total.total, 50);
+    } finally {
+      await pool.query('UPDATE categories SET exclude_from_spending = $2 WHERE id = $1', [id, was]);
+    }
+  });
+
   it('leaves the page alone without a known flow', async () => {
     assert.equal((await list({ flow: 'transfer' })).total, (await list({})).total);
   });

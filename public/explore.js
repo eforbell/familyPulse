@@ -84,7 +84,7 @@
       </div>
       <div class="explore-head">
         <p class="explore-dates" data-dates></p>
-        <button type="button" class="btn-ghost btn-xs" data-download>Download CSV</button>
+        <button type="button" class="btn-ghost btn-xs" data-download disabled>Download CSV</button>
       </div>
       <p class="explore-note" data-status role="status" aria-live="polite"></p>
       <div class="explore-scroll" data-table></div>
