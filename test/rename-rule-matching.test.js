@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { app } = require('../server');
 const { pool } = require('../lib/db');
 const { upsertTransaction } = require('../lib/sync');
+const { lockRenameRules } = require('../lib/merchant-rename-rules');
 
 // Made-up payroll text, padded with spaces the way banks send it.
 const FIRST = 'ACME CONSULT PAYRLL DEP 000000~ Tran';
@@ -196,6 +197,24 @@ describe('renaming a transaction a loose rule covers', () => {
     assert.deepEqual(await ruleTexts(), ['ACME']);
     assert.equal((await rename('Acme payroll')).transaction.rename_rule.match_type, 'exact');
     assert.deepEqual(await ruleTexts(), ['ACME', FIRST]);
+  });
+
+  it('waits for a rule edit in progress', async () => {
+    const id = await transaction(FIRST);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockRenameRules(client);
+      let done = false;
+      const saving = call('PUT', `transactions/${id}/display-name`, { display_name: 'Acme', apply_to_future: true }).then(r => { done = true; return r; });
+      await new Promise(resolve => setTimeout(resolve, 200));
+      assert.equal(done, false);
+      await client.query('UPDATE transactions SET updated_at = now() WHERE id = $1', [id]); // would deadlock if it held the row
+      await client.query('COMMIT');
+      assert.equal((await saving).status, 200);
+    } finally {
+      client.release();
+    }
   });
 
   it('never renames or switches on a broader rule that uses the same text', async () => {
