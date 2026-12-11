@@ -19,6 +19,25 @@ matching the current filters, in the page's sort order, not only the rows on scr
 - Pending and suppressed rows are marked. Filter them out, along with transfers, to match
   Reports.
 
+## Breakdown report
+
+`GET /api/reports/breakdown?from=2026-01-01&to=2026-12-31` totals spending or income for any
+dates up to 10 years. Add `format=csv` for a file.
+
+| Option | Values (first is the default) |
+|---|---|
+| `group_by` | `category`, `merchant`, `account`, `owner` |
+| `interval` | `total`, `month` (a column per month) |
+| `compare` | `none`, `prior_period`, `prior_year` |
+| `flow` | `spending`, `income` |
+| `account_id`, `category_id` | Optional filters. Category `0` is Uncategorized. |
+
+- Both flows are positive numbers here. A negative number is a net refund.
+- Every grouping of the same dates adds up to the same total. Categories kept out of spending
+  reports are left out, and the JSON gives their sum as `excluded_total`.
+- `prior_period` for dates starting on the 1st means the same days of the months before, so
+  December 1-10 compares with November 1-10. Otherwise it's the same number of days just before.
+
 ## Complete data dump
 
 Parents can use **Settings → Data Export → Download complete data dump** to download
