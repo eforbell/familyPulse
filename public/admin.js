@@ -45,7 +45,7 @@ function renderCategories() {
         <div class="admin-row-copy">
           <span class="name">${esc(plainCategoryName(c.name))}</span>
           <span class="meta">
-            <a href="transactions.html?category_id=${c.id}" class="admin-inline-link">${c.transaction_count} txns</a>${c.budget_amount ? ' · $' + parseFloat(c.budget_amount).toFixed(0) + '/mo' : ''}${c.is_income ? ' · income' : ''}${c.is_transfer_class ? ' · transfer' : ''}${c.exclude_from_baseline ? ' · excluded from day-to-day forecast' : ''}${c.exclude_from_learning ? ' · excluded from learning' : ''}${c.exclude_from_spending ? ' · excluded from spending' : ''}
+            <a href="transactions.html?category_id=${c.id}" class="admin-inline-link">${c.transaction_count} txns</a>${c.budget_amount ? ' · $' + parseFloat(c.budget_amount).toFixed(0) + '/mo' : ''}${c.is_income ? ' · income' : ''}${c.is_transfer_class ? ' · transfer' : ''}${c.exclude_from_baseline ? ' · excluded from day-to-day forecast' : ''}${c.exclude_from_learning ? ' · excluded from learning' : ''}${c.exclude_from_spending ? ' · excluded from spending' : ''}${c.tax_label ? ` · tax: ${esc(c.tax_label)}` : ''}
           </span>
         </div>
       </div>
@@ -75,6 +75,8 @@ function renderCategories() {
   `).join('');
 }
 
+const TAX_LABELS = ['Business', 'Charitable', 'Childcare', 'Medical'];
+
 function openCategoryForm(id) {
   const cat = id ? categories.find(c => c.id === id) : null;
   $('cat-form-title').textContent = cat ? 'Edit Category' : 'New Category';
@@ -87,6 +89,10 @@ function openCategoryForm(id) {
   $('cat-exclude-from-baseline').checked = cat?.exclude_from_baseline || false;
   $('cat-exclude-from-learning').checked = cat?.exclude_from_learning || false;
   $('cat-exclude-from-spending').checked = cat?.exclude_from_spending || false;
+  $('cat-tax-label').value = cat?.tax_label || '';
+  // Offer the labels already in use first, so one label isn't spelled two ways.
+  const labels = [...new Set([...categories.map(c => c.tax_label).filter(Boolean), ...TAX_LABELS])];
+  $('cat-tax-labels').innerHTML = labels.map(label => `<option value="${esc(label)}"></option>`).join('');
   selectedColor = cat?.color || '#6b7280';
 
   // Render color palette
@@ -113,6 +119,7 @@ function syncCategoryFlags() {
   excludeToggle.disabled = $('cat-income').checked || $('cat-transfer').checked;
   learningToggle.disabled = $('cat-income').checked || $('cat-transfer').checked;
   spendingToggle.disabled = $('cat-income').checked || $('cat-transfer').checked;
+  $('cat-tax-label').disabled = $('cat-transfer').checked;
   if (excludeToggle.disabled) {
     excludeToggle.checked = false;
   }
@@ -147,7 +154,8 @@ async function saveCategory() {
     is_transfer_class: $('cat-transfer').checked,
     exclude_from_baseline: $('cat-exclude-from-baseline').checked,
     exclude_from_learning: $('cat-exclude-from-learning').checked,
-    exclude_from_spending: $('cat-exclude-from-spending').checked
+    exclude_from_spending: $('cat-exclude-from-spending').checked,
+    tax_label: $('cat-tax-label').value.trim() || null
   };
 
   if (!body.name) return alert('Name is required');
