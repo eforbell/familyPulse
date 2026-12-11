@@ -139,6 +139,13 @@ describe('editing a rename rule', () => {
     assert.equal((await sync(SECOND)).shown, 'Acme');
   });
 
+  it('keeps a typed name when other transactions have the same bank text', async () => {
+    const id = await rule('ACME', 'Acme', 'contains');
+    const [byHand, unnamed] = [await transaction(FIRST, 'Bonus', parentId), await transaction(FIRST)];
+    assert.equal((await edit(id, { display_name: 'Acme Inc', rename_past: true })).renamed, 1);
+    assert.deepEqual([await nameOf(byHand), await nameOf(unnamed)], ['Bonus', 'Acme Inc']);
+  });
+
   it('changes nothing else unless asked', async () => {
     const id = await rule(FIRST, 'Acme');
     await rule(SECOND, 'Acme');
@@ -189,5 +196,16 @@ describe('renaming a transaction a loose rule covers', () => {
     assert.deepEqual(await ruleTexts(), ['ACME']);
     assert.equal((await rename('Acme payroll')).transaction.rename_rule.match_type, 'exact');
     assert.deepEqual(await ruleTexts(), ['ACME', FIRST]);
+  });
+
+  it('never renames or switches on a broader rule that uses the same text', async () => {
+    const broad = await rule('ACME', 'Acme', 'contains', false);
+    const id = await transaction('ACME');
+    const rename = future => call('PUT', `transactions/${id}/display-name`, { display_name: 'Acme Ltd', apply_to_future: future });
+    assert.equal((await rename(true)).status, 409);
+    assert.equal(await nameOf(id), null);
+    assert.equal((await rename(false)).status, 200);
+    const { rows } = await pool.query('SELECT id, display_name, match_type, enabled FROM merchant_rename_rules');
+    assert.deepEqual(rows, [{ id: broad, display_name: 'Acme', match_type: 'contains', enabled: false }]);
   });
 });
