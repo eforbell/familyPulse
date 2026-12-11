@@ -55,7 +55,8 @@ was spent, for up to 36 months. Add `format=csv` for one row per category and mo
 
 - Spending is counted the way the Budget page counts it. Only budgeted categories are listed.
 - `Budget source` is `Recorded` when Pulse saved the budget while that month was current. `Assumed`
-  means it wasn't saved then, so the number is a later budget.
+  means it wasn't saved then, so the number is a later budget. The month in progress uses today's
+  budget, like the Budget page.
 - The month in progress has a full budget but not all its spending. Filter on `Month finished`.
 
 ## Complete data dump

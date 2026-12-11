@@ -40,6 +40,8 @@ test('marks months over budget and budgets that were not recorded', async ({ pag
   await expect(cells.nth(0)).toContainText('of est. $600.00');
   await expect(cells.nth(0).locator('.is-over')).toHaveCount(0);
   await expect(cells.nth(1)).toContainText('of $650.00');
+  await expect(cells.nth(1)).toContainText('$50.50 over');
+  await expect(cells.nth(0)).toContainText('$50.00 left');
   await expect(cells.nth(1).locator('.is-over')).toHaveText('$700.50');
   await expect(cells.nth(4)).toHaveText('1');
   await expect(page.locator('#budget-vs-actual')).toContainText('wasn’t recorded at the time');

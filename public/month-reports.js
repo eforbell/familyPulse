@@ -160,7 +160,8 @@
         const actual = period && line.key
           ? amountLink(entry.actual, { ...datesOf(period), category_id: line.key }) : amount(entry.actual);
         return `<span class="${entry.over ? 'is-over' : ''}">${actual}</span>
-          <small>of ${entry.assumed ? 'est. ' : ''}${amount(entry.budgeted)}</small>`;
+          <small>of ${entry.assumed ? 'est. ' : ''}${amount(entry.budgeted)}</small>
+          <small>${amount(Math.abs(entry.difference))} ${entry.difference < 0 ? 'over' : 'left'}</small>`;
       }
     });
   }
