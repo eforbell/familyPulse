@@ -88,6 +88,7 @@
       </div>
       <p class="explore-note" data-status role="status" aria-live="polite"></p>
       <div class="explore-scroll" data-table></div>
+      <p class="explore-note" data-hint hidden>Select a name or an amount to see its transactions.</p>
       <p class="explore-note" data-excluded></p>
     `;
     const part = name => root.querySelector(`[data-${name}]`);
@@ -139,6 +140,7 @@
       root.classList.toggle('is-custom', state.range === 'custom');
       root.querySelectorAll('[data-date]').forEach(input => { input.value = state[input.dataset.date]; });
       part('status').textContent = '';
+      part('hint').hidden = true;
       // The table still shows the old choices until the new ones arrive.
       part('download').disabled = true;
       try {
@@ -159,11 +161,15 @@
       part('download').disabled = !report;
     }
 
-    // Opens Transactions showing exactly the rows behind a number.
-    function link(value, { from, to }, row) {
-      return amountLink(value, {
-        date_from: from, date_to: to, flow: report.flow, ...(row && { [FILTER_PARAM[report.group_by]]: row.key })
-      });
+    // What Transactions needs to show exactly the rows behind a number.
+    function filters({ from, to }, row) {
+      return { date_from: from, date_to: to, flow: report.flow, ...(row && { [FILTER_PARAM[report.group_by]]: row.key }) };
+    }
+
+    const link = (value, dates, row) => amountLink(value, filters(dates, row));
+
+    function nameLink(row) {
+      return `<a href="transactions.html?${esc(new URLSearchParams(filters(report, row)))}">${esc(row.label)}</a>`;
     }
 
     // A month's dates, cut to the report's when it starts or ends mid-month.
@@ -212,6 +218,7 @@
         part('table').innerHTML = `<div class="empty-state">No ${report.flow} in these dates</div>`;
         return;
       }
+      part('hint').hidden = false;
       const rows = sortedRows();
       const visible = showAll ? rows : rows.slice(0, FIRST_ROWS);
       part('table').innerHTML = `
@@ -222,7 +229,7 @@
             ${header('total', 'Total', 'explore-total')}
             ${prior ? header('prior', 'Before', 'explore-prior') + header('change', 'Change', 'explore-change') : ''}
           </tr></thead>
-          <tbody>${visible.map(row => `<tr><th scope="row" class="explore-name">${esc(row.label)}</th>${cells(row, row)}</tr>`).join('')}</tbody>
+          <tbody>${visible.map(row => `<tr><th scope="row" class="explore-name">${nameLink(row)}</th>${cells(row, row)}</tr>`).join('')}</tbody>
           <tfoot><tr><th scope="row" class="explore-name">Total</th>${cells(report.total, null)}</tr></tfoot>
         </table>
         ${visible.length < rows.length ? `<button type="button" class="btn-ghost btn-xs" data-show-all>Show all ${rows.length}</button>` : ''}`;

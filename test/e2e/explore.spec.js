@@ -97,6 +97,20 @@ test('sorts, escapes names and links to the rows behind a number', async ({ page
   await expect(chips).not.toContainText('Counted as spending');
 });
 
+test('names look like links and open the same rows as the total', async ({ page }) => {
+  await page.goto('/reports.html?by=merchant&range=last_year&compare=prior_year');
+  await expect(page.locator('#explore [data-hint]')).toBeVisible();
+  const row = page.locator('tr', { hasText: 'Groceries' });
+  const name = row.locator('.explore-name a');
+  expect(await name.getAttribute('href')).toBe(await row.locator('.explore-total a').getAttribute('href'));
+  const color = locator => locator.evaluate(el => getComputedStyle(el).color);
+  expect(await color(name)).not.toBe(await color(row.locator('.explore-total')));
+  await expect(row.locator('.explore-total a .fp-amount')).toHaveCSS('text-decoration-line', 'underline');
+
+  await name.click();
+  await expect(page).toHaveURL(/transactions\.html\?date_from=\d{4}-01-01&date_to=\d{4}-12-31&flow=spending&merchant=7$/);
+});
+
 test('downloads the table shown', async ({ page }) => {
   await page.goto('/reports.html?by=account');
   await expect(page.locator('.explore-table')).toBeVisible();
