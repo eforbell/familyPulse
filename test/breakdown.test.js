@@ -29,13 +29,13 @@ function totals(result, field = 'total') {
   return Object.fromEntries(result.rows.map(r => [r.label.replace(`${prefix} `, ''), r[field]]));
 }
 
-async function add(name, amount, date, { categoryId = null, accountId = account.joint, display = null, fingerprint = null, ...flags } = {}) {
+async function add(name, amount, date, { categoryId = null, accountId = account.joint, display = null, fingerprint = null, merchantName = null, ...flags } = {}) {
   const { rows: [{ id }] } = await pool.query(`
     INSERT INTO transactions (plaid_transaction_id, account_id, amount, date, name, merchant_name, source, category_id,
                               display_name_override, merchant_fingerprint, pending, is_transfer, is_hidden)
-    VALUES ($1, $2, $3, $4, $5, $5, 'test', $6, $7, $8, $9, $10, $11) RETURNING id
+    VALUES ($1, $2, $3, $4, $5, $12, 'test', $6, $7, $8, $9, $10, $11) RETURNING id
   `, [`${prefix}-${crypto.randomUUID()}`, accountId, amount, date, name, categoryId, display, fingerprint,
-    Boolean(flags.pending), Boolean(flags.transfer), Boolean(flags.hidden)]);
+    Boolean(flags.pending), Boolean(flags.transfer), Boolean(flags.hidden), merchantName]);
   return id;
 }
 
@@ -127,7 +127,7 @@ describe('breakdown totals', () => {
     assert.equal(result.rows.at(-1).key, '0');
   });
 
-  it('groups merchants by the name the household gave them, then by fingerprint', async () => {
+  it('groups merchants by the name people see, then by fingerprint', async () => {
     const result = await report({ group_by: 'merchant' });
     assert.equal(result.rows.find(r => /corner/i.test(r.label)).total, 45);
     // "unknown" is a placeholder, not one merchant.
@@ -136,10 +136,13 @@ describe('breakdown totals', () => {
     await add('スーパー', 3, '2042-01-05');
     await add('カフェ', 4, '2042-01-06');
     await add(null, 5, '2042-01-07');
+    // An imported row has no fingerprint, and a synced one drops the LLC from its own.
+    await add('IMPORTED', 10, '2042-01-09', { merchantName: 'Book Barn LLC' });
+    await add('SYNCED 0042', 20, '2042-01-09', { merchantName: 'Book Barn LLC', fingerprint: 'book barn' });
     await add('スーパー 1', 1, '2042-01-08', { fingerprint: '1' });
     await add('カフェ 1', 2, '2042-01-08', { fingerprint: '1' });
     const kana = await report({ group_by: 'merchant', from: '2042-01-01', to: '2042-01-31' });
-    assert.deepEqual(totals(kana), { 'Unknown merchant': 5, 'カフェ': 4, 'スーパー': 3, 'カフェ 1': 2, 'スーパー 1': 1 });
+    assert.deepEqual(totals(kana), { 'Book Barn LLC': 30, 'Unknown merchant': 5, 'カフェ': 4, 'スーパー': 3, 'カフェ 1': 2, 'スーパー 1': 1 });
   });
 
   it('groups by account and by owner, using the linked family member when no owner is set', async () => {
