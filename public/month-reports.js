@@ -61,6 +61,8 @@
     async function load() {
       const requestId = ++latestRequest;
       part('status').textContent = '';
+      // The table still shows the old choices until the new ones arrive.
+      part('download').disabled = true;
       try {
         if (!today) ({ today } = await getJson('api/household/date'));
         const next = await getJson(`${url}?${query()}`);

@@ -88,6 +88,17 @@ describe('monthly statement', () => {
     assert.equal(line(await statement(RANGE, '2045-04-01'), 'income').average, 733.33);
   });
 
+  it('keeps the average column adding up when its parts round', async () => {
+    const { rows: [{ id }] } = await pool.query('SELECT id FROM accounts WHERE plaid_account_id = $1', [prefix]);
+    for (const [amount, date] of [[-100, '2046-01-05'], [-100, '2046-02-05'], [0.25, '2046-02-06']]) {
+      await pool.query(`INSERT INTO transactions (plaid_transaction_id, account_id, amount, date, name, source, category_id)
+        VALUES ($1, $2, $3, $4, 'Rounding', 'test', $5)`,
+      [`${prefix}-${crypto.randomUUID()}`, id, amount, date, amount < 0 ? category.pay : category.food]);
+    }
+    const report = await statement({ from: '2046-01', to: '2046-02' }, '2046-03-01');
+    assert.deepEqual(['income', 'spending', 'net'].map(kind => line(report, kind).average), [100, 0.13, 99.87]);
+  });
+
   it('counts money moved to savings as saved', async () => {
     const rate = line(await statement(), 'rate');
     assert.deepEqual(rate.months, [70, 73.32, null]);

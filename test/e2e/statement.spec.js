@@ -46,6 +46,30 @@ test('shows a column per month and links amounts to their transactions', async (
   });
 });
 
+test('cannot download a range that is still loading', async ({ page }) => {
+  await page.goto('/reports.html');
+  const download = page.locator('#statement [data-download]');
+  await expect(download).toBeEnabled();
+  let answer;
+  const held = new Promise(resolve => { answer = resolve; });
+  await page.route('**/api/reports/statement?**', async route => { await held; await route.fulfill({ json: STATEMENT }); });
+  await page.locator('#statement [data-range]').selectOption('last_year');
+  await expect(download).toBeDisabled();
+  answer();
+  await expect(download).toBeEnabled();
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('pickers are large enough that iOS does not zoom', async ({ page }) => {
+    await page.goto('/reports.html');
+    for (const picker of ['#statement [data-month]', '#statement [data-range]', '#explore [data-choice="by"]']) {
+      await expect(page.locator(picker)).toHaveCSS('font-size', '16px');
+    }
+  });
+});
+
 test('shows one month at a time on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reports.html');

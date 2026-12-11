@@ -1137,6 +1137,13 @@ button.history-legend-item { cursor: pointer; }
 .explore-change.is-under { color: var(--ok); }
 .explore-table + button { margin-top: var(--s-3); }
 
+/* iOS zooms the page when a smaller field is focused. */
+@media (pointer: coarse) {
+  .explore-field select,
+  .explore-field input,
+  .burn-mode { font-size: 16px; }
+}
+
 /* A phone has no room for the comparison columns, so they go under the total. */
 @media (max-width: 640px) {
   .explore-controls { grid-template-columns: 1fr 1fr; }
