@@ -14,6 +14,8 @@ const PAGE_SIZE = 50;
 let selectedIds = new Set();
 let assignTarget = null; // { id, merchant } for single, null for bulk
 let dedupRunFilter = null;
+// Set only by a link from Reports: { flow, merchant, owner }.
+const reportFilters = {};
 let currentDetailId = null;
 let currentDetail = null;
 let displayNameSuggestionController = null;
@@ -102,6 +104,10 @@ function applyUrlParams() {
 
   const dedupRunId = params.get('dedup_run_id');
   if (dedupRunId) dedupRunFilter = dedupRunId;
+
+  if (['spending', 'income'].includes(params.get('flow'))) reportFilters.flow = params.get('flow');
+  if (params.get('merchant')) reportFilters.merchant = params.get('merchant');
+  if (params.has('owner')) reportFilters.owner = params.get('owner');
 }
 
 function setBackLink() {
@@ -352,6 +358,7 @@ function buildFilterParams() {
   if ($('filter-transfers').checked) p.set('show_transfers', '1');
   if ($('filter-hidden').checked) p.set('show_hidden', '1');
   if (dedupRunFilter) p.set('dedup_run_id', dedupRunFilter);
+  for (const [name, value] of Object.entries(reportFilters)) p.set(name, value);
 
   return p.toString();
 }
@@ -417,6 +424,9 @@ function renderFilterChips() {
   }
   if (!showTransfers) chips.push({ key: 'transfers', label: 'Transfers hidden' });
   if (showHidden) chips.push({ key: 'hidden', label: 'Suppressed shown' });
+  if (reportFilters.flow) chips.push({ key: 'flow', label: `Counted as ${reportFilters.flow}` });
+  if (reportFilters.merchant) chips.push({ key: 'merchant', label: `Merchant: ${reportFilters.merchant}` });
+  if ('owner' in reportFilters) chips.push({ key: 'owner', label: `Owner: ${reportFilters.owner || 'Household'}` });
   if (dedupRunFilter) chips.push({ key: 'dedup', label: `Dedup run #${dedupRunFilter}` });
 
   $('filter-chips').innerHTML = `
@@ -449,6 +459,7 @@ function clearFilterChip(key) {
   if (key === 'transfers') $('filter-transfers').checked = true;
   if (key === 'hidden') $('filter-hidden').checked = false;
   if (key === 'dedup') dedupRunFilter = null;
+  delete reportFilters[key];
   updatePageTitle();
   resetAndLoad();
 }

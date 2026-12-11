@@ -42,6 +42,8 @@ Most budgeting apps are built for one person and rented by the month. Family Pul
 ### 🌊 Cash flow you can see
 A Sankey diagram from income to every category, by month, quarter, or year. Add a paystub breakdown and it starts from **gross pay**, so federal tax, Social Security, Medicare, 401(k), and health premiums get their own flows.
 
+**Explore** totals spending or income for any dates by category, merchant, account, or owner, and compares it with the period or year before. Every number opens the transactions behind it, the table downloads as CSV, and the page address keeps your choices, so a bookmark is a saved report.
+
 </td>
 <td width="50%" valign="top">
 
