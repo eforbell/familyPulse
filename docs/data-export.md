@@ -71,7 +71,10 @@ something is taxable or deductible.
 - Money paid out and money received are separate, so a refund doesn't disappear into a total.
 - A transaction counts in the year it posted. Check purchases made in the last days of December.
 - Paystubs you entered are totalled by person and employer, once each, even when the pay went to
-  several accounts. Those deposits aren't counted again under a label.
+  several accounts. Those deposits aren't counted again under a label or in other income.
+- Other income is everything else the reports count as income, by category, whether or not the
+  category has a label. A labelled income category is in both lists, so total one `Section` at a
+  time. Paychecks without a paystub are here too.
 - Transfers, pending and suppressed transactions are left out.
 
 ## Complete data dump

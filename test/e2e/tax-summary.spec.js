@@ -19,6 +19,13 @@ const summary = year => ({
   paychecks: [{
     person: 'Alex', employer: 'Acme', paychecks: 2, events: [],
     totals: [{ name: 'Gross pay', amount: 2000, gross: true }, { name: 'Federal income tax', amount: 300, gross: false }]
+  }],
+  other_income: [{
+    category: 'Interest', tax_label: '1099-INT', total: 11.5, paid: 0.5, received: 12, transactions: 2, with_attachments: 0,
+    items: [
+      { date: '2026-03-31', description: 'Bank interest', category: 'Interest', category_id: 9, paid: 0, received: 12, attachments: 0 },
+      { date: '2026-04-01', description: 'Correction', category: 'Interest', category_id: 9, paid: 0.5, received: 0, attachments: 0 }
+    ]
   }]
 });
 
@@ -66,7 +73,7 @@ test('lists the transactions behind a label and the paystub totals, on a phone t
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reports.html');
   const card = page.locator('#tax-summary');
-  const label = card.locator('details');
+  const label = card.locator('details').first();
   await expect(label.locator('summary')).toContainText('Medical <b>');
   await expect(label.locator('summary')).toContainText('2 transactions, 1 with attachments');
   await expect(label.locator('li').first()).toBeHidden();
@@ -75,5 +82,11 @@ test('lists the transactions behind a label and the paystub totals, on a phone t
   await expect(label.locator('li').nth(1)).toContainText('received');
   await expect(card).toContainText('2 paychecks entered');
   await expect(card).toContainText('$2,000.00');
+  const income = card.locator('details').nth(1);
+  await expect(income.locator('summary')).toContainText('2 transactions, also under 1099-INT above');
+  await expect(income.locator('summary')).toContainText('$11.50');
+  await income.locator('summary').click();
+  await expect(income.locator('li').nth(1)).toContainText('-$0.50');
+  await expect(income.locator('li a').first()).toHaveAttribute('href', /date_from=2026-03-31&date_to=2026-03-31&category_id=9&flow=income$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });

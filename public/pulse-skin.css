@@ -1192,6 +1192,7 @@ button.history-legend-item { cursor: pointer; }
 .tax-card .explore-head { margin-top: 0; }
 .tax-group { border-bottom: 1px solid var(--border); padding: var(--s-2) 0; font-size: var(--text-sm); }
 .tax-group h3 { font-size: var(--text-sm); font-weight: 600; padding: var(--s-2) 0; }
+.tax-heading { font-size: var(--text-md); font-weight: 600; margin-top: var(--s-5); }
 .tax-group summary { font-weight: 600; cursor: pointer; min-height: 44px; }
 .tax-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tax-group summary,
