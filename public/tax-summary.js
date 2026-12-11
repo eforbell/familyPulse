@@ -1,5 +1,5 @@
 /* Year-end tax summary: totals per tax label with the transactions behind them,
-   and paystub totals. Requires report-format.js and csv-download.js.
+   paystub totals, and other income by category. Requires report-format.js and csv-download.js.
 
    Usage: TaxSummary.mount(document.getElementById('tax-summary')); */
 'use strict';
@@ -50,7 +50,7 @@
         part('body').innerHTML = '';
         part('status').textContent = err.message || 'Tax summary unavailable';
       }
-      part('download').disabled = !summary || !(summary.labels.length || summary.paychecks.length);
+      part('download').disabled = !summary || !(summary.labels.length || summary.paychecks.length || summary.other_income.length);
     }
 
     // Through April, the year people are working on is the last one.
@@ -61,25 +61,37 @@
         .map(y => `<option value="${y}"${y === chosen ? ' selected' : ''}>${y}${y === year ? ' (so far)' : ''}</option>`).join('');
     }
 
-    function item({ date, description, category, category_id, paid, received, attachments }) {
-      const link = amountLink(received || paid, { date_from: date, date_to: date, category_id });
+    function item({ date, description, category, attachments }, link, note) {
       return `<li>
         <span class="tax-what">${esc(description || 'Transaction')}<small>${formatDay(date)} · ${esc(category)}${attachments ? ` · ${plural(attachments, 'attachment')}` : ''}</small></span>
-        <span class="tax-amount">${link}${received ? '<small>received</small>' : ''}</span>
+        <span class="tax-amount">${link}${note ? `<small>${note}</small>` : ''}</span>
       </li>`;
     }
 
-    function labelGroup(group) {
+    function group(title, note, total, items) {
       return `<details class="tax-group">
         <summary>
-          <span class="tax-what">${esc(group.label)}<small>${plural(group.transactions, 'transaction')}, ${group.with_attachments} with attachments</small></span>
-          <span class="tax-amount">
-            ${group.paid || !group.received ? `<span>${amount(group.paid)}</span>` : ''}
-            ${group.received ? `<small>${amount(group.received)} received</small>` : ''}
-          </span>
+          <span class="tax-what">${esc(title)}<small>${esc(note)}</small></span>
+          <span class="tax-amount">${total}</span>
         </summary>
-        <ul class="tax-list">${group.items.map(item).join('')}</ul>
+        <ul class="tax-list">${items.join('')}</ul>
       </details>`;
+    }
+
+    function labelGroup({ label, paid, received, transactions, with_attachments: attached, items }) {
+      return group(label, `${plural(transactions, 'transaction')}, ${attached} with attachments`,
+        `${paid || !received ? `<span>${amount(paid)}</span>` : ''}
+         ${received ? `<small>${amount(received)} received</small>` : ''}`,
+        items.map(line => item(line, amountLink(line.received || line.paid, {
+          date_from: line.date, date_to: line.date, category_id: line.category_id
+        }), line.received ? 'received' : '')));
+    }
+
+    function incomeGroup({ category, tax_label: label, total, transactions, items }) {
+      return group(category, plural(transactions, 'transaction') + (label ? `, also under ${label} above` : ''), amount(total),
+        items.map(line => item(line, amountLink(line.received - line.paid, {
+          date_from: line.date, date_to: line.date, category_id: line.category_id, flow: 'income'
+        }))));
     }
 
     function paycheckGroup(group) {
@@ -91,10 +103,13 @@
       </div>`;
     }
 
-    function render({ year, labels, paychecks }) {
+    function render({ year, labels, paychecks, other_income: otherIncome }) {
       part('body').innerHTML = `
         ${labels.map(labelGroup).join('') || `<div class="empty-state">No transactions with a tax label in ${year}</div>`}
-        ${paychecks.map(paycheckGroup).join('')}`;
+        ${paychecks.map(paycheckGroup).join('')}
+        ${otherIncome.length ? `<h3 class="tax-heading">Other income</h3>
+          <p class="explore-note">Everything else counted as income, by category, taxable or not. A paycheck with no paystub entered shows here as take-home pay.</p>
+          ${otherIncome.map(incomeGroup).join('')}` : ''}`;
     }
 
     load();

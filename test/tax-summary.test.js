@@ -58,7 +58,7 @@ before(async () => {
   );
   for (const [key, label, income] of [
     ['doctor', 'Medical', false], ['dentist', 'medical', false],
-    ['interest', 'Interest', true], ['food', null, false]
+    ['interest', 'Interest', true], ['benefits', null, true], ['food', null, false]
   ]) {
     ({ rows: [{ id: category[key] }] } = await pool.query(
       'INSERT INTO categories (name, tax_label, is_income) VALUES ($1, $2, $3) RETURNING id', [`${prefix} ${key}`, label, income]
@@ -74,7 +74,10 @@ before(async () => {
     ['taxBill', 900, '2049-04-15', 'taxes'], ['bank', -12, '2049-05-01', 'interest'], ['groceries', 60, '2049-05-02', 'food'],
     ['mixed', 50, '2049-05-03', 'food'], ['payA', -600, '2049-02-01', 'interest'], ['payB', -200, '2049-02-01', 'interest'],
     ['payLast', -835.5, '2049-12-31', 'interest'], ['payCopy', -835.5, '2049-12-31', 'interest'],
-    ['payOdd', -810.5, '2049-07-01', 'interest'], ['payNext', -835.5, '2050-01-01', 'interest']
+    ['payOdd', -810.5, '2049-07-01', 'interest'],
+    ['disabilityA', -700, '2049-08-01', 'benefits'], ['disabilityB', -700.25, '2049-09-01', 'benefits'], ['clawback', 50, '2049-10-01', 'benefits'],
+    ['mystery', -20, '2049-08-02', null], ['mysteryBill', 20, '2049-08-03', null], ['sideJob', -450, '2049-08-04', 'benefits'],
+    ['benefitsHidden', -9, '2049-08-05', 'benefits', { hidden: true }], ['benefitsNext', -9, '2050-01-02', 'benefits'], ['payNext', -835.5, '2050-01-01', 'interest']
   ]) {
     ({ rows: [{ id: transaction[key] }] } = await pool.query(`
       INSERT INTO transactions (plaid_transaction_id, account_id, amount, date, name, source, category_id, pending, is_hidden)
@@ -84,6 +87,11 @@ before(async () => {
   await withTransaction(client => replaceTransactionAllocations(client, {
     transactionId: transaction.mixed,
     allocations: [{ category_id: category.food, amount: 35 }, { category_id: category.dentist, amount: 15 }]
+  }));
+  // Pay of 500 with 50 taken out of it. The deduction isn't income.
+  await withTransaction(client => replaceTransactionAllocations(client, {
+    transactionId: transaction.sideJob,
+    allocations: [{ category_id: category.benefits, amount: -500 }, { category_id: category.food, amount: 50 }]
   }));
   for (const name of ['a', 'b']) {
     await pool.query(`INSERT INTO transaction_attachments (transaction_id, original_filename, stored_filename, mime_type, byte_size)
@@ -132,6 +140,18 @@ describe('tax summary', () => {
     assert.deepEqual(paychecks[1].totals.filter(t => t.name === 'Gross pay').map(t => [t.gross, t.amount]), [[true, 1000], [false, 25]]);
   });
 
+  it('lists all other income by category, labelled or not', async () => {
+    const { other_income: income } = await getTaxSummary(YEAR);
+    const short = name => name.replace(`${prefix} `, '');
+    assert.deepEqual(income.map(g => [short(g.category), g.tax_label, g.total, g.transactions]), [
+      ['benefits', null, 1850.25, 4], ['Uncategorized', null, 20, 1], ['interest', 'Interest', 12, 1]
+    ]);
+    assert.deepEqual(income[0].items.map(i => [i.description, i.received - i.paid]), [
+      ['disabilityA', 700], ['sideJob', 500], ['disabilityB', 700.25], ['clawback', -50]
+    ]);
+    assert.equal(income[1].items[0].category_id, 0);
+  });
+
   it('gives a spreadsheet every line behind the totals', async () => {
     const summary = await getTaxSummary(YEAR);
     const [, ...rows] = taxSummaryTable(summary);
@@ -140,6 +160,7 @@ describe('tax summary', () => {
     assert.equal(total(r => r[1] === 'Medical', 8), 30);
     assert.equal(total(r => r[0] === 'Paycheck' && r[1] === 'Gross pay', 8), 3000);
     assert.equal(total(r => r[0] === 'Paycheck', 7), 554);
+    assert.equal(total(r => r[0] === 'Other income', 8) - total(r => r[0] === 'Other income', 7), 1882.25);
   });
 });
 
