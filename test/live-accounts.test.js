@@ -86,4 +86,9 @@ describe('net position', () => {
     assert.equal((await assembleFinancialSnapshot()).net_position, 1200);
     assert.equal((await getAccountBalances()).totals.net_position, 1200);
   });
+
+  it('still totals the rest when one account has no balance', async () => {
+    await pool.query("UPDATE accounts SET current_balance = NULL WHERE plaid_account_id = 'live-brokerage'");
+    assert.equal((await assembleFinancialSnapshot()).net_position, 700);
+  });
 });
