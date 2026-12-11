@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderFilterChips();
   updatePageTitle();
   setBackLink();
-  $('export-csv-btn').classList.toggle('hidden', currentMember?.role === 'kid');
+  $('export-csv-btn').classList.toggle('hidden', !currentMember?.id || currentMember.role !== 'parent');
   await loadTransactions();
 
   // Filter listeners
