@@ -220,7 +220,8 @@
         <button class="btn-ghost" onclick="loadMerchantRenameRules()">Refresh</button>
       </div>
       <p class="settings-help-copy" style="margin-bottom:0.75rem">
-        Exact-match rules rename future synced transactions without changing the original synced text.
+        Rules rename synced transactions without changing the bank’s original text. Edit a rule to match text that
+        starts with or contains a few words, so one rule can cover many versions. When several match, exact wins, then starts with, then contains.
       </p>
       <div id="rename-rules-list" class="admin-list">
         <div class="empty-state loading-pulse">Loading...</div>
