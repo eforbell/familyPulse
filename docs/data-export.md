@@ -59,6 +59,21 @@ was spent, for up to 36 months. Add `format=csv` for one row per category and mo
   budget, like the Budget page.
 - The month in progress has a full budget but not all its spending. Filter on `Month finished`.
 
+## Year-end tax summary
+
+Give a category a tax label, such as Medical or Charitable, in its settings. Then
+`GET /api/reports/tax-summary?year=2026` totals each label for the year, with the transactions
+behind it and whether they have attachments. Add `format=csv` for a file.
+
+It's for your records or tax preparer. Pulse never picks a label, and a label doesn't mean
+something is taxable or deductible.
+
+- Money paid out and money received are separate, so a refund doesn't disappear into a total.
+- A transaction counts in the year it posted. Check purchases made in the last days of December.
+- Paystubs you entered are totalled by person and employer, once each, even when the pay went to
+  several accounts. Those deposits aren't counted again under a label.
+- Transfers, pending and suppressed transactions are left out.
+
 ## Complete data dump
 
 Parents can use **Settings → Data Export → Download complete data dump** to download
