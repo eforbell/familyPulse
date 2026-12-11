@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderFilterChips();
   updatePageTitle();
   setBackLink();
+  $('export-csv-btn').classList.toggle('hidden', currentMember?.role === 'kid');
   await loadTransactions();
 
   // Filter listeners
@@ -45,6 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('filter-hidden').addEventListener('change', () => { resetAndLoad(); updatePageTitle(); });
   $('filter-sort').addEventListener('change', () => { resetAndLoad(); updatePageTitle(); });
   $('btn-dedup').addEventListener('click', runDedup);
+  $('export-csv-btn').addEventListener('click', exportTransactions);
   initDisplayNameSuggestionController();
   initTransactionSearchSuggestionController();
 });
@@ -354,7 +356,13 @@ function buildFilterParams() {
   return p.toString();
 }
 
+// Every row matching the filters, not only this page.
+function exportTransactions() {
+  return downloadCsv(`api/export/transactions?${buildFilterParams()}`, $('export-csv-btn'), $('export-csv-status'));
+}
+
 function resetAndLoad() {
+  $('export-csv-status').textContent = '';
   currentPage = 0;
   selectedIds.clear();
   updateBulkBar();

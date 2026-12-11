@@ -18,7 +18,7 @@
 
   <link rel="stylesheet" href="sovereign-chassis.css?v=20260516c">
   <link rel="stylesheet" href="tokens.css?v=20260516c">
-  <link rel="stylesheet" href="pulse-skin.css?v=20260902a">
+  <link rel="stylesheet" href="pulse-skin.css?v=20261210a">
 </head>
 <body data-nav-page="transactions">
 
@@ -356,7 +356,11 @@
       </div>
 
       <!-- Stats + list + pagination -->
-      <div id="tx-stats" class="tx-stats"></div>
+      <div class="tx-stats-row">
+        <div id="tx-stats" class="tx-stats"></div>
+        <button id="export-csv-btn" type="button" class="btn-ghost btn-xs hidden">Export CSV</button>
+      </div>
+      <div id="export-csv-status" class="tx-export-status" role="status" aria-live="polite"></div>
       <div id="tx-list"  class="tx-list"></div>
 
       <div id="pagination" class="pagination hidden">
@@ -373,7 +377,8 @@
   <script src="transaction-categorization.js?v=20260901a"></script>
   <script src="transaction-split-editor.js?v=20260901a"></script>
   <script src="paycheck-setup.js?v=20260902c"></script>
-  <script src="transactions.js?v=20260902a"></script>
+  <script src="csv-download.js?v=20261210a"></script>
+  <script src="transactions.js?v=20261210a"></script>
 
 
 </body>

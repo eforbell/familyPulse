@@ -393,6 +393,21 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.tx-stats-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.tx-stats-row .tx-stats { margin-bottom: 0; }
+.tx-export-status {
+  padding: 0 var(--s-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.tx-export-status:not(:empty) { margin-bottom: var(--s-2); }
 .tx-stats .value {
   color: var(--text);
   font-weight: 600;

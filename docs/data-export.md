@@ -1,8 +1,27 @@
 # Operator data export
 
-## Available export
+Only parents can export. Neither export works in the iOS app yet, because it can't save
+files; use a browser.
 
-Parents can use **Settings → Data Export → Download transactions CSV** to download
+## Export what you're looking at
+
+**Transactions → Export CSV** (`GET /api/export/transactions`) downloads every transaction
+matching the current filters, in the page's sort order, not only the rows on screen.
+
+- **One row per category.** A split transaction has a row for each part, so a pivot table by
+  category adds up. `Split` is Yes on those rows, and they share a `Transaction ID`.
+- **Money out is negative** and money in is positive. The page, and the complete data dump
+  below, use the opposite sign. The Amount column adds up to the page's Net with its sign
+  flipped.
+- With a category filter, only that category's part of a split is exported.
+- `Type` is Income, Spending or Transfer, using the same rules as Reports. A refund is
+  Spending with a positive amount. Paycheck deductions are Income with a negative amount.
+- Pending and suppressed rows are marked. Filter them out, along with transfers, to match
+  Reports.
+
+## Complete data dump
+
+Parents can use **Settings → Data Export → Download complete data dump** to download
 all retained transactions. This is a one-way dump, **not a backup or import format**.
 `GET /api/export?format=csv` uses the same parent authorization, including when
 local passphrase authentication has not been configured. No anonymous or child export.

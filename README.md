@@ -94,7 +94,7 @@ Uses Plaid Liabilities to pull statement balances, minimum payments, and due dat
 </tr>
 </table>
 
-Also included: push reminders via [brrr](https://brrr.now) or a self-hosted gateway, CSV export of every transaction, balance history charts, and phone-friendly layouts throughout.
+Also included: push reminders via [brrr](https://brrr.now) or a self-hosted gateway, CSV export of a filtered view or every transaction, balance history charts, and phone-friendly layouts throughout.
 
 ## Coming from Monarch?
 
