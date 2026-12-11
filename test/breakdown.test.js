@@ -136,13 +136,22 @@ describe('breakdown totals', () => {
     await add('スーパー', 3, '2042-01-05');
     await add('カフェ', 4, '2042-01-06');
     await add(null, 5, '2042-01-07');
+    await add('スーパー 1', 1, '2042-01-08', { fingerprint: '1' });
+    await add('カフェ 1', 2, '2042-01-08', { fingerprint: '1' });
     const kana = await report({ group_by: 'merchant', from: '2042-01-01', to: '2042-01-31' });
-    assert.deepEqual(totals(kana), { 'Unknown merchant': 5, 'カフェ': 4, 'スーパー': 3 });
+    assert.deepEqual(totals(kana), { 'Unknown merchant': 5, 'カフェ': 4, 'スーパー': 3, 'カフェ 1': 2, 'スーパー 1': 1 });
   });
 
   it('groups by account and by owner, using the linked family member when no owner is set', async () => {
-    assert.deepEqual(totals(await report({ group_by: 'account' })), { 'joint •••1234': 150, 'shared •••9': 10, teen: -5 });
+    assert.deepEqual(totals(await report({ group_by: 'account' })), { 'joint •••1234': 150, 'shared •••9': 10, 'teen (Bank)': -5 });
     assert.deepEqual(totals(await report({ group_by: 'owner' })), { Alex: 150, Household: 10, [kidName]: -5 });
+  });
+
+  it('counts a paycheck once, even when a deduction is in an excluded category', async () => {
+    await split(await add('Other payroll', -90, '2042-03-01', { categoryId: category.pay }),
+      [[category.pay, -100], [category.reimbursed, 10]]);
+    const result = await report({ flow: 'income', group_by: 'merchant', from: '2042-03-01', to: '2042-03-31' });
+    assert.deepEqual(result.rows.map(r => [r.total, r.transactions]), [[90, 1]]);
   });
 
   it('splits each row by month, including months with nothing', async () => {
