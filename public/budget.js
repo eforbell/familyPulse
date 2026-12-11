@@ -51,12 +51,14 @@ function renderSummary() {
   const excluded = d.spending.excluded || 0;
   const inBudget = d.spending.in_budgeted_categories ?? d.spending.actual;
   $('summary-spending').style.color = inBudget > d.spending.budgeted ? 'var(--red)' : 'var(--text)';
-  $('summary-spending-budget').innerHTML = `Budget: ${fmtMoney(d.spending.budgeted)}${excluded > 0 ? ` · ${fmtMoney(excluded)} excluded` : ''}`;
+  $('summary-spending-budget').innerHTML = `Budget: ${fmtMoney(d.spending.budgeted)}${excluded !== 0 ? ` · ${fmtMoney(excluded)} excluded` : ''}`;
 
   const net = d.net_cash_flow.current;
   $('summary-net').innerHTML = fmtMoney(net);
   $('summary-net').style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
-  $('summary-net-prior').innerHTML = `Prior: ${fmtMoney(d.net_cash_flow.prior)}`;
+  // Savings is neither income nor spending, so without it the three figures wouldn't add up.
+  const saved = d.savings_transfers?.current || 0;
+  $('summary-net-prior').innerHTML = `${saved !== 0 ? `After ${fmtMoney(saved)} to savings · ` : ''}Prior: ${fmtMoney(d.net_cash_flow.prior)}`;
 
   const strip = $('commitment-strip');
   if (strip) {
@@ -199,7 +201,8 @@ function renderGrid() {
   }
 
   grid.innerHTML = summaryData.categories.map(c => {
-    const pct = Math.min(c.pct_used, 100);
+    // Refunds can take a category below zero; an invalid negative width would fill the bar.
+    const pct = Math.max(0, Math.min(c.pct_used, 100));
     const barColor = c.status === 'red' ? 'var(--red)' : c.status === 'yellow' ? 'var(--yellow)' : 'var(--green)';
     const borderClass = c.status === 'red' ? ' budget-card-over' : '';
     const budgetLabel = c.budgeted > 0 ? fmtMoney(c.budgeted) : 'no target';
@@ -250,7 +253,7 @@ async function openDetail(categoryId) {
           <div class="detail-txn-row">
             <div class="detail-txn-info">
               <span class="detail-txn-merchant">${esc(merchant)}</span>
-              <span class="detail-txn-date">${formatDate(t.date)} · ${esc(t.account_name)} ···${esc(t.account_mask || '')}</span>
+              <span class="detail-txn-date">${formatDate(t.date)} · ${esc(t.account_name)} ···${esc(t.account_mask || '')}${t.pending ? ' · Pending, not counted yet' : ''}</span>
             </div>
             <span class="detail-txn-amount">${fmtMoney(t.amount)}</span>
           </div>`;

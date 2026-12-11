@@ -217,9 +217,15 @@ function renderIncomeSpendingChart() {
               return items[0].dataIndex === lastIndex ? `${title} (so far)` : title;
             },
             label: ctx => {
-              const v = ctx.parsed.y;
-              const sign = ctx.dataset.label === 'Net Cash Flow' && v < 0 ? '-' : '';
-              return `${ctx.dataset.label}: ${sign}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+              // Spending is plotted below the axis, so flip it back. It's only
+              // negative when refunds outweighed purchases.
+              const v = ctx.dataset.label === 'Spending' ? -ctx.parsed.y : ctx.parsed.y;
+              return `${ctx.dataset.label}: ${wholeDollars(v)}`;
+            },
+            // Savings is neither income nor spending, but it does lower the net.
+            footer: items => {
+              const saved = trendsData.monthly[items[0].dataIndex].savings_transfers || 0;
+              return saved ? `To savings: ${wholeDollars(saved)}` : '';
             }
           }
         }
@@ -227,6 +233,10 @@ function renderIncomeSpendingChart() {
     },
     plugins: [yearDividerPlugin]
   });
+}
+
+function wholeDollars(v) {
+  return `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 }
 
 function compactCurrency(v) {

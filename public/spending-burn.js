@@ -31,14 +31,16 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   }
 
+  // Negative when refunds outweigh purchases, so keep the sign.
   function money(n, digits = 0) {
-    return '$' + Math.abs(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return (n < 0 ? '-$' : '$') + Math.abs(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
   function compactMoney(n) {
     const v = Math.abs(Number(n) || 0);
-    if (v >= 1000) return '$' + (v / 1000).toLocaleString('en-US', { maximumFractionDigits: v >= 10000 ? 0 : 1 }) + 'K';
-    return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const sign = n < 0 ? '-$' : '$';
+    if (v >= 1000) return sign + (v / 1000).toLocaleString('en-US', { maximumFractionDigits: v >= 10000 ? 0 : 1 }) + 'K';
+    return sign + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
   }
 
   function esc(str) {
@@ -111,7 +113,7 @@
         deltaEl.className = 'burn-delta';
       } else {
         const ahead = delta > 0;
-        deltaEl.innerHTML = `<strong>${money(delta)} ${ahead ? 'more' : 'less'}</strong> than ${esc(reference.label)} at this point`;
+        deltaEl.innerHTML = `<strong>${money(Math.abs(delta))} ${ahead ? 'more' : 'less'}</strong> than ${esc(reference.label)} at this point`;
         deltaEl.className = `burn-delta ${ahead ? 'is-over' : 'is-under'}`;
       }
 

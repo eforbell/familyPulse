@@ -77,8 +77,9 @@ Put these in one module, `lib/report-basis.js`, and use it everywhere.
 
 - **Eligible rows:** not a transfer, not hidden, not pending.
 - **Unit:** the category allocation, never `transactions.category_id`.
-- **Take-home income:** income-category allocations plus `paycheck.*` deduction allocations,
-  sign-flipped. This equals the net deposit, so a paystub breakdown doesn't inflate it.
+- **Take-home income:** income-category allocations plus the deduction lines of the same deposit,
+  sign-flipped. This equals the net deposit, so a paystub breakdown doesn't inflate it. A tax bill
+  paid from checking is spending, even in a payroll deduction category.
 - **Spending:** all other non-transfer allocations, net of refunds. A category can be negative
   for a month when a refund lands later; show it as a credit, never as zero.
 - **Uncategorized:** classify by sign: money in is income, money out is spending. Always show
