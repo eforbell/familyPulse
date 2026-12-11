@@ -57,6 +57,7 @@ async function loadReports() {
   window.Explore.mount($('explore'));
   window.MonthReports.statement($('statement'));
   window.MonthReports.budget($('budget-vs-actual'));
+  window.TaxSummary.mount($('tax-summary'));
   window.SpendingBurn.mount($('spending-burn'));
   window.CashFlowSankey.mount($('cash-flow-sankey'));
   loadCharts();

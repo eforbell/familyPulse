@@ -130,6 +130,8 @@
       url: 'api/reports/statement',
       summaries: [['average', 'Average'], ['total', 'Total']],
       empty: 'No transactions in these months',
+      note: 'Income is take-home pay plus other money in, and the savings rate is the share of it you didn’t spend. '
+        + 'The Cash flow chart starts from gross pay when you’ve entered a paystub, so its rate differs.',
       lines: report => report.lines.map(line => ({ ...line, className: `statement-${line.kind}` })),
       cell(line, { id, period, index }) {
         const value = period ? line.months[index] : line[id];
