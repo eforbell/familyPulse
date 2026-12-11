@@ -238,7 +238,9 @@ describe('GET /api/reports/breakdown', () => {
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.match(response.headers.get('content-type'), /text\/csv/);
     assert.match(response.headers.get('content-disposition'), /filename="familypulse-spending-by-category-2041-05-01-to-2041-06-30\.csv"/);
-    assert.deepEqual((await response.text()).replace(/^﻿/, '').trimEnd().split('\r\n'), [
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.subarray(0, 3).toString('hex'), 'efbbbf', 'tells Excel the file is UTF-8');
+    assert.deepEqual(bytes.subarray(3).toString().trimEnd().split('\r\n'), [
       '"Category","2041-05","2041-06","Total","Prior (2041-03-01 to 2041-04-30)","Change","Change %","Transactions"',
       `"${prefix} food","100.00","15.00","115.00","40.00","75.00","187.50","4"`,
       `"${prefix} home","30.00","0.00","30.00","15.00","15.00","100.00","1"`,

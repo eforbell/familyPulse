@@ -139,6 +139,8 @@
       root.classList.toggle('is-custom', state.range === 'custom');
       root.querySelectorAll('[data-date]').forEach(input => { input.value = state[input.dataset.date]; });
       part('status').textContent = '';
+      // The table still shows the old choices until the new ones arrive.
+      part('download').disabled = true;
       try {
         if (!today) ({ today } = await getJson('api/household/date'));
         const next = await getJson(`api/reports/breakdown?${query()}`);
