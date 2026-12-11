@@ -138,6 +138,14 @@ async function loadMerchantRenameRules() {
   }
 }
 
+const RENAME_MATCH = {
+  exact: { label: 'is exactly', describe: text => `from ${text} · exact match` },
+  starts_with: { label: 'starts with', describe: text => `from anything starting with “${text}”` },
+  contains: { label: 'contains', describe: text => `from anything containing “${text}”` }
+};
+
+const countOf = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 function renderMerchantRenameRules() {
   const list = document.getElementById('rename-rules-list');
   if (!list) return;
@@ -148,20 +156,21 @@ function renderMerchantRenameRules() {
   }
 
   list.innerHTML = merchantRenameRules.map(rule => `
-    <div class="admin-row">
-      <div style="flex:1;min-width:0">
+    <div class="admin-row" data-rename-rule="${rule.id}" style="flex-wrap:wrap;gap:0.75rem">
+      <div style="flex:1 1 220px;min-width:0">
         <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
           <strong>${esc(rule.display_name)}</strong>
           ${rule.enabled ? '<span class="status-good">Enabled</span>' : '<span class="status-error">Disabled</span>'}
         </div>
-        <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">
-          from ${esc(rule.raw_source_text)} · exact match
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;overflow-wrap:anywhere">
+          ${RENAME_MATCH[rule.match_type]?.describe(esc(rule.raw_source_text)) || esc(rule.raw_source_text)}
         </div>
         <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">
           ${fmtDateTime(rule.created_at)}${rule.created_by_name ? ` · by ${esc(rule.created_by_name)}` : ''}${rule.last_matched_at ? ` · last matched ${timeAgo(rule.last_matched_at)}` : ''}
         </div>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn-ghost" type="button" onclick="editMerchantRenameRule(${rule.id})">Edit</button>
         <button class="btn-ghost" type="button" onclick="toggleMerchantRenameRule(${rule.id}, ${rule.enabled ? 'false' : 'true'})">
           ${rule.enabled ? 'Disable' : 'Enable'}
         </button>
@@ -169,6 +178,103 @@ function renderMerchantRenameRules() {
       </div>
     </div>
   `).join('');
+}
+
+// Replaces the rule's row with a form that shows what the change would match.
+function editMerchantRenameRule(id) {
+  renderMerchantRenameRules(); // closes any other open form
+  const rule = merchantRenameRules.find(r => r.id === id);
+  const row = document.querySelector(`[data-rename-rule="${id}"]`);
+  if (!rule || !row) return;
+
+  row.style.display = 'block';
+  row.innerHTML = `
+    <form>
+      <div class="form-group"><label for="rename-rule-name">Show as</label>
+        <input id="rename-rule-name" maxlength="160" required value="${esc(rule.display_name)}"></div>
+      <div class="form-group"><label for="rename-rule-match">When the bank’s text</label>
+        <select id="rename-rule-match">${Object.entries(RENAME_MATCH).map(([value, { label }]) => (
+          `<option value="${value}"${value === rule.match_type ? ' selected' : ''}>${label}</option>`)).join('')}</select></div>
+      <div class="form-group"><label for="rename-rule-text">This text</label>
+        <input id="rename-rule-text" maxlength="500" required autocomplete="off" spellcheck="false" value="${esc(rule.raw_source_text)}"></div>
+      <div id="rename-rule-preview" class="settings-help-copy" role="status" aria-live="polite" style="overflow-wrap:anywhere"></div>
+      <div id="rename-rule-past-row" hidden><label style="display:inline-block;padding:0.35rem 0"><input type="checkbox" id="rename-rule-past"> <span></span></label></div>
+      <div id="rename-rule-replace-row" hidden><label style="display:inline-block;padding:0.35rem 0"><input type="checkbox" id="rename-rule-replace" checked> <span></span></label></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.75rem">
+        <button class="btn-primary" type="submit" disabled>Save</button>
+        <button class="btn-ghost" type="button" data-cancel>Cancel</button>
+      </div>
+    </form>`;
+  const form = row.querySelector('form');
+  const $ = part => form.querySelector(`#rename-rule-${part}`);
+  const save = form.querySelector('[type="submit"]');
+  let latest = 0; // only the newest preview may fill the form
+  let timer;
+
+  const changes = () => ({
+    display_name: $('name').value,
+    match_type: $('match').value,
+    // A text box drops line breaks, so text nobody edited goes back as it came.
+    raw_source_text: $('text').value === $('text').defaultValue ? rule.raw_source_text : $('text').value
+  });
+
+  function offer(name, count, text) {
+    $(`${name}-row`).hidden = !(rule.enabled && count);
+    $(`${name}-row`).querySelector('span').textContent = text;
+  }
+
+  async function showPreview(request) {
+    try {
+      const plan = await api(`api/merchant-rename-rules/${id}/preview`, { method: 'POST', body: JSON.stringify(changes()) });
+      if (request !== latest) return;
+      const more = plan.names - plan.examples.length;
+      $('preview').innerHTML = `
+        <p>${plan.transactions ? `Matches ${countOf(plan.transactions, 'transaction')} so far:` : 'Matches no transactions so far.'}</p>
+        <ul style="margin:0.35rem 0 0.5rem 1.1rem">${plan.examples.map(e => `<li>${esc(e.source)} (${e.transactions})</li>`).join('')}${more > 0 ? `<li>and ${more} more ${more === 1 ? 'version' : 'versions'} of the text</li>` : ''}</ul>
+        ${plan.named_by_hand ? `<p>${countOf(plan.named_by_hand, 'transaction')} you renamed yourself won’t change.</p>` : ''}
+        ${rule.enabled ? '' : '<p>This rule is disabled, so saving won’t rename anything.</p>'}`;
+      offer('past', plan.renamable, `Also rename ${countOf(plan.renamable, 'past transaction')}`);
+      offer('replace', plan.replaces.length, `Remove ${countOf(plan.replaces.length, 'exact rule')} this one replaces`);
+      save.disabled = false;
+    } catch (err) {
+      if (request === latest) $('preview').textContent = err.message;
+    }
+  }
+
+  function changed() {
+    clearTimeout(timer);
+    const request = ++latest;
+    // Saving must do what the preview says, so it waits for one.
+    save.disabled = true;
+    offer('past', 0, '');
+    offer('replace', 0, '');
+    $('preview').textContent = 'Checking…';
+    timer = setTimeout(() => showPreview(request), 300);
+  }
+
+  for (const part of ['name', 'match', 'text']) $(part).addEventListener('input', changed);
+  form.querySelector('[data-cancel]').addEventListener('click', renderMerchantRenameRules);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+    try {
+      await api(`api/merchant-rename-rules/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...changes(),
+          rename_past: !$('past-row').hidden && $('past').checked,
+          remove_replaced: !$('replace-row').hidden && $('replace').checked
+        })
+      });
+      await loadMerchantRenameRules();
+    } catch (err) {
+      $('preview').textContent = `Not saved: ${err.message}`;
+      save.disabled = false;
+    }
+  });
+  changed();
+  $('text').focus();
 }
 
 async function toggleMerchantRenameRule(id, enabled) {
@@ -185,7 +291,7 @@ async function toggleMerchantRenameRule(id, enabled) {
 }
 
 async function deleteMerchantRenameRule(id) {
-  if (!window.confirm('Delete this rename rule? Future exact matches will stop being renamed.')) return;
+  if (!window.confirm('Delete this rename rule? New transactions it matches will stop being renamed.')) return;
   try {
     await api(`api/merchant-rename-rules/${id}`, { method: 'DELETE' });
     await loadMerchantRenameRules();
