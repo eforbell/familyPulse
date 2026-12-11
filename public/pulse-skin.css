@@ -1127,7 +1127,14 @@ button.history-legend-item { cursor: pointer; }
 .explore-table thead button { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .explore-table thead button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .explore-table a { color: inherit; text-decoration: none; }
-.explore-table a:hover { text-decoration: underline; }
+.explore-table a:hover { color: var(--accent); }
+/* Amounts are inline blocks, which a link's own underline skips. */
+.explore-table a .fp-amount,
+.tax-amount a .fp-amount { text-decoration: underline; text-decoration-color: var(--dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.explore-table a:hover .fp-amount,
+.tax-amount a:hover .fp-amount { text-decoration-color: currentColor; }
+.explore-table .explore-name a { color: var(--accent); }
+.explore-table .explore-name a:hover { text-decoration: underline; }
 .explore-table tfoot th,
 .explore-table tfoot td { font-weight: 700; border-bottom: 0; }
 .explore-total { font-weight: 600; }
