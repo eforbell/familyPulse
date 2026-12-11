@@ -214,11 +214,11 @@
       part('excluded').innerHTML = report.excluded_total
         ? `Not included: <span class="fp-amount">${money(report.excluded_total)}</span> in categories you keep out of spending reports.`
         : '';
+      part('hint').hidden = !report.rows.length;
       if (!report.rows.length) {
         part('table').innerHTML = `<div class="empty-state">No ${report.flow} in these dates</div>`;
         return;
       }
-      part('hint').hidden = false;
       const rows = sortedRows();
       const visible = showAll ? rows : rows.slice(0, FIRST_ROWS);
       part('table').innerHTML = `

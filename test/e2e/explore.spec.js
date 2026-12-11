@@ -107,6 +107,20 @@ test('names look like links and open the same rows as the total', async ({ page 
   expect(await color(name)).not.toBe(await color(row.locator('.explore-total')));
   await expect(row.locator('.explore-total a .fp-amount')).toHaveCSS('text-decoration-line', 'underline');
 
+  // Sorting the old rows while an empty report loads must not leave the hint behind.
+  let answer;
+  const held = new Promise(resolve => { answer = resolve; });
+  await page.route('**/api/reports/breakdown?**', async route => {
+    await held;
+    await route.fulfill({ json: { ...fakeReport(new URL(route.request().url()).searchParams), rows: [] } });
+  }, { times: 1 });
+  await page.locator('[data-choice="by"]').selectOption('owner');
+  await page.locator('[data-sort="label"]').click();
+  answer();
+  await expect(page.locator('#explore .empty-state')).toBeVisible();
+  await expect(page.locator('#explore [data-hint]')).toBeHidden();
+  await page.locator('[data-choice="by"]').selectOption('merchant');
+
   await name.click();
   await expect(page).toHaveURL(/transactions\.html\?date_from=\d{4}-01-01&date_to=\d{4}-12-31&flow=spending&merchant=7$/);
 });
