@@ -74,7 +74,7 @@ something is taxable or deductible.
   several accounts. Those deposits aren't counted again under a label or in other income.
 - Other income is everything else the reports count as income, by category, whether or not the
   category has a label. A labelled income category is in both lists, so total one `Section` at a
-  time. A paycheck without a paystub is here as take-home pay.
+  time. Paychecks without a paystub are here too.
 - Transfers, pending and suppressed transactions are left out.
 
 ## Complete data dump

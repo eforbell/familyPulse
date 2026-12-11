@@ -108,7 +108,7 @@
         ${labels.map(labelGroup).join('') || `<div class="empty-state">No transactions with a tax label in ${year}</div>`}
         ${paychecks.map(paycheckGroup).join('')}
         ${otherIncome.length ? `<h3 class="tax-heading">Other income</h3>
-          <p class="explore-note">Everything else counted as income, by category, taxable or not. A paycheck with no paystub entered shows here as take-home pay.</p>
+          <p class="explore-note">Everything else counted as income, by category, taxable or not. That includes paychecks with no paystub entered.</p>
           ${otherIncome.map(incomeGroup).join('')}` : ''}`;
     }
 
