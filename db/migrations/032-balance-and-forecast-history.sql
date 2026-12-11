@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS account_balance_history (
   balance_date      DATE NOT NULL,
   current_balance   NUMERIC(12,2),
   available_balance NUMERIC(12,2),
-  recorded_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  fetched_at        TIMESTAMPTZ NOT NULL,
   PRIMARY KEY (account_id, balance_date),
   CHECK (current_balance IS NOT NULL OR available_balance IS NOT NULL)
 );
@@ -26,5 +26,5 @@ CREATE TABLE IF NOT EXISTS forecast_history (
   horizon_days      INT NOT NULL,
   is_complete       BOOLEAN NOT NULL,
   daily_projections JSONB NOT NULL,
-  recorded_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+  computed_at       TIMESTAMPTZ NOT NULL
 );

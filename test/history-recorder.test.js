@@ -6,6 +6,7 @@ const { pool } = require('../lib/db');
 const plaid = require('../lib/plaid-client');
 const { syncAll } = require('../lib/sync');
 const { householdToday } = require('../lib/reports');
+const { computeAndCacheForecast } = require('../lib/forecast-service');
 const { recordBalances, recordForecast } = require('../lib/history-recorder');
 
 const original = {
@@ -43,10 +44,13 @@ async function forecasts() {
   return rows;
 }
 
-function forecast(starting) {
+function forecast(starting, { day = DAY, complete = true } = {}) {
   return {
-    projections: [{ date: DAY, projected_balance: starting, events: [] }],
-    meta: { starting_balance: starting, balance_basis: 'available_preferred', horizon_days: 90 }
+    projections: [{ date: day, projected_balance: starting, events: [] }],
+    meta: {
+      starting_balance: starting, balance_basis: 'available_preferred', horizon_days: 90,
+      is_complete: complete, computed_at: `${day}T16:00:00Z`
+    }
   };
 }
 
@@ -115,9 +119,25 @@ describe('balance history', () => {
   it('starts a new row on a new day', async () => {
     await syncAll();
     await pool.query('DELETE FROM account_balance_history');
-    await recordBalances([account('checking', 'depository', 10)], { today: DAY });
-    await recordBalances([account('checking', 'depository', 20)], { today: NEXT_DAY });
+    await recordBalances([account('checking', 'depository', 10)], new Date(`${DAY}T16:00:00Z`));
+    await recordBalances([account('checking', 'depository', 20)], new Date(`${NEXT_DAY}T16:00:00Z`));
     assert.deepEqual((await balances('checking')).map(r => [r.day, r.current]), [[DAY, 10], [NEXT_DAY, 20]]);
+  });
+
+  it('keeps the newer balance when an older sync finishes last', async () => {
+    await syncAll();
+    await pool.query('DELETE FROM account_balance_history');
+    await recordBalances([account('checking', 'depository', 800)], new Date(`${DAY}T16:05:00Z`));
+    await recordBalances([account('checking', 'depository', 1000)], new Date(`${DAY}T16:00:00Z`));
+    assert.deepEqual((await balances('checking')).map(r => r.current), [800]);
+  });
+
+  it('files a balance under the household day it was fetched', async () => {
+    await syncAll();
+    await pool.query('DELETE FROM account_balance_history');
+    // 11:59 p.m. on April 10 in New York is already April 11 in UTC.
+    await recordBalances([account('checking', 'depository', 10)], new Date('2036-04-11T03:59:00Z'));
+    assert.deepEqual((await balances('checking')).map(r => r.day), [DAY]);
   });
 
   it('leaves a gap for a bank that fails, without losing the others', async () => {
@@ -203,35 +223,42 @@ describe('forecast history', () => {
   });
 
   it('never replaces a complete forecast, or one incomplete forecast with another', async () => {
-    await syncAll();
-    await pool.query('DELETE FROM forecast_history');
-    await recordForecast(forecast(100), { today: DAY });
-    await setStatus('history-a', 'needs_reauth');
-    assert.equal(await recordForecast(forecast(200), { today: DAY }), false);
-    await recordForecast(forecast(300), { today: NEXT_DAY });
-    assert.equal(await recordForecast(forecast(400), { today: NEXT_DAY }), false);
+    const next = { day: NEXT_DAY, complete: false };
+    await recordForecast(forecast(100));
+    assert.equal(await recordForecast(forecast(200, { complete: false })), false);
+    await recordForecast(forecast(300, next));
+    assert.equal(await recordForecast(forecast(400, next)), false);
 
     assert.deepEqual((await forecasts()).map(r => [r.day, r.starting, r.is_complete]), [
       [DAY, 100, true], [NEXT_DAY, 300, false]
     ]);
   });
 
-  it('counts a forecast as complete when the failing bank only holds a card', async () => {
-    bankA = [account('card', 'credit', 640)];
-    await syncAll();
-    await pool.query('DELETE FROM forecast_history');
-    await setStatus('history-a', 'needs_reauth');
-    await recordForecast(forecast(100), { today: DAY });
-    assert.equal((await forecasts())[0].is_complete, true);
+  it('files a forecast under the household day it was computed', async () => {
+    const late = forecast(100);
+    late.meta.computed_at = '2036-04-11T03:59:00Z';
+    await recordForecast(late);
+    assert.deepEqual((await forecasts()).map(r => r.day), [DAY]);
+  });
+
+  it('is incomplete only while a failing bank holds a deposit or loan account', async () => {
+    const isComplete = async () => (await computeAndCacheForecast(async () => null)).meta.is_complete;
+    for (const [type, expected] of [['depository', false], ['loan', false], ['credit', true], ['investment', true]]) {
+      bankA = [account(type, type, 640)];
+      await syncAll();
+      await setStatus('history-a', 'needs_reauth');
+      assert.equal(await isComplete(), expected, type);
+      await setStatus('history-a', 'good');
+      assert.equal(await isComplete(), true, `${type}, working`);
+      await pool.query("DELETE FROM accounts WHERE plaid_account_id LIKE 'history-%'");
+    }
   });
 
   it('ignores a deselected account when its bank is failing', async () => {
     await syncAll();
-    await pool.query('DELETE FROM forecast_history');
     await pool.query("UPDATE accounts SET sync_status = 'historical' WHERE plaid_account_id = 'history-checking'");
     await setStatus('history-a', 'needs_reauth');
-    await recordForecast(forecast(100), { today: DAY });
-    assert.equal((await forecasts())[0].is_complete, true);
+    assert.equal((await computeAndCacheForecast(async () => null)).meta.is_complete, true);
   });
 
   it('still refreshes the forecast when the history write fails', async () => {
