@@ -40,6 +40,7 @@ test('shows a column per month and links amounts to their transactions', async (
   const table = page.locator('#statement table');
   await expect(table.locator('thead th')).toHaveText(['Jan 2026', 'Feb 2026', 'Mar 2026 (so far)', 'Average', 'Total']);
   await expect(table.locator('.statement-rate td')).toHaveText(['88.4%', '87.5%', '–', '87.9%', '87.2%']);
+  await expect(page.locator('#statement')).toContainText('Income is take-home pay');
   const href = await table.locator('tr', { hasText: 'Groceries' }).locator('a').nth(1).getAttribute('href');
   expect(Object.fromEntries(new URLSearchParams(href.split('?')[1]))).toEqual({
     date_from: '2026-02-01', date_to: '2026-02-28', flow: 'spending', category_id: '7'
