@@ -49,6 +49,19 @@ for (const [today, expected] of [['2027-02-01', 2026], ['2026-12-10', 2026]]) {
   });
 }
 
+test('cannot download a year that is still loading', async ({ page }) => {
+  await page.goto('/reports.html');
+  const download = page.locator('#tax-summary [data-download]');
+  await expect(download).toBeEnabled();
+  let answer;
+  const held = new Promise(resolve => { answer = resolve; });
+  await page.route('**/api/reports/tax-summary?**', async route => { await held; await route.fulfill({ json: summary(2025) }); });
+  await page.locator('#tax-summary [data-year]').selectOption({ index: 1 });
+  await expect(download).toBeDisabled();
+  answer();
+  await expect(download).toBeEnabled();
+});
+
 test('lists the transactions behind a label and the paystub totals, on a phone too', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reports.html');

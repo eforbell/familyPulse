@@ -27,7 +27,9 @@ async function downloadCsv(url, button, status) {
     link.remove();
     // Let browsers consume the object URL before releasing its memory.
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-    status.textContent = 'Export downloaded. Store it securely.';
+    status.textContent = window.PulsePrivacy?.isEnabled()
+      ? 'Export downloaded. Privacy mode doesn’t hide amounts in the file, so store it securely.'
+      : 'Export downloaded. Store it securely.';
   } catch (err) {
     status.textContent = err.message || 'Export failed. Please try again.';
   } finally {

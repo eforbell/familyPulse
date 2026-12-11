@@ -33,6 +33,13 @@ test('Export CSV downloads the filtered view', async ({ page }) => {
   await expect(page.locator('#export-csv-status')).toContainText('Export downloaded');
 });
 
+test('an export in privacy mode says the file shows amounts', async ({ page }) => {
+  await page.goto('/transactions.html');
+  await page.evaluate(() => window.PulsePrivacy.setEnabled(true));
+  await page.locator('#export-csv-btn').click();
+  await expect(page.locator('#export-csv-status')).toContainText('Privacy mode doesn’t hide amounts in the file');
+});
+
 test('the iOS app is told it cannot save files', async ({ page }) => {
   await page.addInitScript(() => { window.sovereign = { version: 1 }; });
   await page.setViewportSize({ width: 390, height: 844 });

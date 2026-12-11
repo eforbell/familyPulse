@@ -37,6 +37,8 @@
     async function load() {
       const requestId = ++latestRequest;
       part('status').textContent = '';
+      // The page still shows the old year until the new one arrives.
+      part('download').disabled = true;
       let summary = null;
       try {
         if (!part('year').value) fillYears((await getJson('api/household/date')).today);
