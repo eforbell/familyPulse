@@ -1148,3 +1148,23 @@ button.history-legend-item { cursor: pointer; }
   .explore-table:not(.has-months) tfoot .explore-prior::before { content: 'Before '; }
   .explore-table:not(.has-months) .explore-prior { text-align: left; }
 }
+
+/* ──────────────────────────────────────────────────────────────────────
+   Reports with a column per month
+   ────────────────────────────────────────────────────────────────────── */
+
+.month-report .explore-head { margin-top: 0; flex-wrap: wrap; justify-content: flex-start; }
+.month-report .explore-head button { margin-left: auto; }
+.month-report-pick { display: none; }
+.statement-category .explore-name,
+.statement-excluded .explore-name { padding-left: var(--s-5); font-weight: 400; }
+.statement-income > *,
+.statement-spending > *,
+.statement-net > * { font-weight: 700; }
+.statement-rate > * { border-bottom: 0; }
+
+@media (max-width: 640px) {
+  .month-report-pick { display: block; }
+  .month-report .explore-table td:not(.is-picked):not(.explore-name),
+  .month-report .explore-table th[scope="col"]:not(.is-picked) { display: none; }
+}

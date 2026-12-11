@@ -86,7 +86,7 @@ test('sorts, escapes names and links to the rows behind a number', async ({ page
   expect(await names(page)).toEqual(['Groceries', 'Uncategorized', 'Zoo <b>trips</b>']);
   await page.locator('[data-sort="change"]').click();
   expect(await names(page)).toEqual(['Zoo <b>trips</b>', 'Groceries', 'Uncategorized']);
-  await expect(page.locator('[data-excluded]')).toContainText('$55.00');
+  await expect(page.locator('#explore [data-excluded]')).toContainText('$55.00');
 
   await page.locator('tr', { hasText: 'Uncategorized' }).locator('.explore-total a').click();
   await expect(page).toHaveURL(/transactions\.html\?.*flow=spending.*category_id=0/);
@@ -100,7 +100,7 @@ test('sorts, escapes names and links to the rows behind a number', async ({ page
 test('downloads the table shown', async ({ page }) => {
   await page.goto('/reports.html?by=account');
   await expect(page.locator('.explore-table')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-download]').click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#explore [data-download]').click()]);
   expect(download.suggestedFilename()).toMatch(/^familypulse-spending-by-account-.*\.csv$/);
   expect(await fs.readFile(await download.path(), 'utf8')).toContain('"Account","Total","Transactions"');
 });

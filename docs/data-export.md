@@ -38,6 +38,16 @@ dates up to 10 years. Add `format=csv` for a file.
 - `prior_period` for dates starting on the 1st means the same days of the months before, so
   December 1-10 compares with November 1-10. Otherwise it's the same number of days just before.
 
+## Monthly statement
+
+`GET /api/reports/statement?from=2026-01&to=2026-12` is the table on the Reports page: income,
+spending by category, savings & transfers, net and savings rate, for up to 36 months. Add
+`format=csv` for a file.
+
+- In every column, income - spending - savings & transfers = net.
+- The average covers finished months only. Months before your first transaction are left out.
+- The savings rate is the share of income that wasn't spent, so money moved to savings counts as saved.
+
 ## Complete data dump
 
 Parents can use **Settings → Data Export → Download complete data dump** to download
