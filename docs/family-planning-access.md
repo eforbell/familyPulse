@@ -107,8 +107,8 @@ cash and available cash when assessing liquidity.
 FamilyPulse's original MCP is useful but basic—not a comprehensive financial plan.
 Its snapshot has no reliable per-component as-of/health metadata; recurring-query
 failures can produce zero commitments, and null coverage/forecast means unavailable.
-Legacy `net_position` adds credit balances; reconcile liability signs and excluded
-loans before interpreting any scoped account total; even corrected, it is not household net worth. The facade flags this rather than silently
+Legacy `net_position` is cash plus investments minus what is owed on cards. It leaves out
+loans and property, so it is not household net worth. The facade flags this rather than silently
 rewriting source accounting. Balances in its snapshot use current/ledger values, unlike available-preferred account
 balance tools. Averages assume adequate categorized history. Cashflow range calls
 include the current partial month by default and cap at 12 months. Investment support

@@ -161,7 +161,7 @@ function createPlanningClient(config, connect = withClient) {
           retrieved_at: new Date().toISOString(), operator_scope: OPERATOR_SCOPE,
           ...(sourceName === 'pulse' ? { data_quality_warnings: [
             'Legacy snapshot recurring zeros may be fallback values; null coverage/forecast means unavailable.',
-            'Legacy net_position is not household net worth: property assets are intentionally absent, mortgage liabilities may be present, and liability signs need reconciliation.',
+            'Legacy net_position is not household net worth: it is cash plus investments minus card balances, so property and loans are left out.',
           ] } : {}), data: content });
       });
     } catch {

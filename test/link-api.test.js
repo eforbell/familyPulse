@@ -26,6 +26,15 @@ const OAUTH_SESSION_TOKEN = 'test-lt-link-oauth';
 const DEFAULT_LINK_TOKEN = 'test-link-token-default';
 const UPGRADE_LINK_TOKEN = 'test-link-token-upgrade';
 const ACCOUNT_SELECTION_LINK_TOKEN = 'test-link-token-account-selection';
+
+async function cacheForecast() {
+  await pool.query('INSERT INTO cash_flow_snapshots (starting_balance) VALUES (8000)');
+}
+
+async function cachedForecasts() {
+  const { rows } = await pool.query('SELECT 1 FROM cash_flow_snapshots');
+  return rows.length;
+}
 let parentSessionToken;
 
 function authFetch(url, opts = {}) {
@@ -311,6 +320,7 @@ describe('Plaid link token routes', () => {
   });
 
   it('completes account selection without a public token and marks absent accounts historical', async () => {
+    await cacheForecast();
     require('../lib/plaid-client').getAccounts = async () => ({
       accounts: [{
         account_id: LINK_ACCOUNT_IDS[0],
@@ -347,6 +357,7 @@ describe('Plaid link token routes', () => {
       { plaid_account_id: LINK_ACCOUNT_IDS[0], sync_status: 'active' },
       { plaid_account_id: LINK_ACCOUNT_IDS[1], sync_status: 'historical' }
     ]);
+    assert.equal(await cachedForecasts(), 0, 'the old forecast still counts the deselected account');
   });
 });
 
@@ -473,6 +484,7 @@ describe('DELETE /api/items/:id', () => {
       VALUES ($2, $1, 'Del Account', 'depository', 'checking', '0000', 0)
       ON CONFLICT (plaid_account_id) DO UPDATE SET item_id = EXCLUDED.item_id
     `, [delItem.id, DELETE_ACCOUNT_ID]);
+    await cacheForecast();
 
     const res = await authFetch(`${baseUrl}/api/items/${delItem.id}`, {
       method: 'DELETE'
@@ -482,6 +494,7 @@ describe('DELETE /api/items/:id', () => {
     assert.equal(data.success, true);
     assert.equal(data.disconnected, true);
     assert.equal(data.preserved_history, true);
+    assert.equal(await cachedForecasts(), 0, 'the old forecast still counts the disconnected bank');
 
     const { rows: [itemRow] } = await pool.query(
       'SELECT status, disconnected_at, access_token FROM items WHERE id = $1',

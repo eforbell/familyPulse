@@ -272,6 +272,12 @@ describe('sync — liability field persistence', () => {
       [liabItemId]
     );
     assert.equal(item.liability_access_status, LIABILITY_ACCESS_STATUS.ENABLED);
+
+    const { rows: [card] } = await pool.query(`
+      SELECT current_balance::float8 AS current, last_statement_balance::float8 AS statement
+      FROM accounts WHERE plaid_account_id = 'acct-liab-cc'
+    `);
+    assert.deepEqual(card, { current: 500, statement: 450 });
   });
 });
 
