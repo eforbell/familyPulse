@@ -116,7 +116,11 @@ Early because this data can't be recovered later. No UI.
   one row per account per day) and `forecast_history` (one 90-day projection per day).
 - Balances: upsert after each successful sync, only for accounts whose balance was refreshed, so a
   broken bank link leaves a gap instead of a false flat line.
-- Forecast: store the first projection computed each day.
+- Record the balance Plaid returned, not `accounts.current_balance`: for cards, sync overwrites
+  that with the last statement balance.
+- Forecast: store the first projection a sync computes each day. Page views don't record, since
+  their balances can be a day old. If a bank was failing, mark the row incomplete and let the first
+  complete forecast that day replace it.
 - **Done when:** repeated syncs in a day leave one row per account, and a failed sync writes none.
 
 ### 4. Export what you're looking at (about 9 files)

@@ -52,6 +52,7 @@ async function main() {
     { table: 'magic_actions_log', sql: 'DELETE FROM magic_actions_log' },
     { table: 'budget_snapshots', sql: 'DELETE FROM budget_snapshots' },
     { table: 'anomalies', sql: 'DELETE FROM anomalies' },
+    { table: 'forecast_history', sql: 'DELETE FROM forecast_history' },
     { table: 'import_runs', sql: 'DELETE FROM import_runs' },
     { table: 'link_sessions', sql: 'DELETE FROM link_sessions' },
     {
